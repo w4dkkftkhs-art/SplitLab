@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090a0d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SplitLab" />
+  <title>SplitLab</title>
+
+  <link id="apple-touch-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23101217'/%3E%3Cpath d='M90 26c14 22 27 34 27 58 0 16-9 28-27 35-18-7-27-19-27-35 0-19 15-37 27-58z' fill='%23e59546'/%3E%3Crect x='26' y='134' width='128' height='12' rx='6' fill='%23f3f4f6'/%3E%3Crect x='42' y='118' width='16' height='44' rx='5' fill='%23f3f4f6'/%3E%3Crect x='122' y='118' width='16' height='44' rx='5' fill='%23f3f4f6'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090a0d; --nav-bg: rgba(9, 10, 13, 0.94);
+      --card: #111318; --border: #1d212a; --border-soft: #161920;
+      --text: #f2f4f7; --muted: #8e95a3; --subtle: #626978;
+      --ghost: #161920; --ghost-border: #242935; --solid-bg: #f2f4f7; --solid-fg: #090a0d;
+      --accent: #e59546; --stage: #0d0f14; --chart-grid: #181c24; --chart-bar: #c4cad6;
+    }
+    html[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f3f4f6; --nav-bg: rgba(243, 244, 246, 0.95);
+      --card: #ffffff; --border: #dfe2e8; --border-soft: #e9ecf1;
+      --text: #111318; --muted: #5c6370; --subtle: #798090;
+      --ghost: #eef0f4; --ghost-border: #d5d9e2; --solid-bg: #111318; --solid-fg: #ffffff;
+      --accent: #c97724; --stage: #f6f7f9; --chart-grid: #e7eaf0; --chart-bar: #2c313c;
+    }
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
+      letter-spacing: -0.018em;
+      padding-bottom: calc(8.4rem + env(safe-area-inset-bottom));
+      transition: background 160ms ease, color 160ms ease;
+    }
+    .font-ui-title {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+      letter-spacing: -0.028em;
+      font-weight: 600;
+    }
+    .font-mono-num { font-variant-numeric: tabular-nums; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; }
+    .coach-focus {
+      position: relative;
+      z-index: 46 !important;
+      box-shadow: 0 0 0 2px var(--accent), 0 0 0 9999px rgba(0, 0, 0, 0.68) !important;
+      border-radius: 20px;
+    }
+    .recap-fullscreen { background: radial-gradient(circle at top right, rgba(229, 149, 70, 0.24), transparent 48%), #f5efe5; color: #141210; }
+    .recap-metric { background: rgba(20, 18, 16, 0.05); border: 1px solid rgba(20, 18, 16, 0.14); border-radius: 16px; }
+    .field { background: var(--stage); border: 1px solid var(--border-soft); color: var(--text); border-radius: 12px; }
+    .field:focus { outline: none; border-color: var(--accent); }
+    .btn-ghost { background: var(--ghost); border: 1px solid var(--ghost-border); color: var(--text); border-radius: 12px; }
+    .btn-solid { background: var(--solid-bg); color: var(--solid-fg); border-radius: 12px; font-weight: 600; }
+    .nav-btn { height: 56px; border-radius: 14px; color: var(--subtle); }
+    .nav-btn.active { color: var(--text); background: var(--ghost); }
+    .pill-active { background: var(--solid-bg) !important; color: var(--solid-fg) !important; border-color: var(--solid-bg) !important; font-weight: 600; }
+    .badge-unlocked { border-color: rgba(229, 149, 70, 0.5); background: rgba(229, 149, 70, 0.1); }
+    .set-row { background: var(--stage); border: 1px solid var(--border-soft); border-radius: 14px; }
+    .set-row.done { background: rgba(229, 149, 70, 0.12); border-color: rgba(229, 149, 70, 0.45); }
+    .cell-box { background: var(--card); border: 1px solid var(--ghost-border); border-radius: 10px; color: var(--text); }
+    .cell-box:focus { outline: none; border-color: var(--accent); }
+    .cell-box::placeholder { color: var(--subtle); opacity: 0.7; }
+    .ex-chip { white-space: nowrap; border-radius: 999px; font-size: 11px; padding: 6px 12px; }
+    input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    #launch-splash { transition: opacity 280ms ease; }
+    .teaser-blur { filter: blur(7px); transform: scale(1.015); user-select: none; pointer-events: none; opacity: 0.55; }
+
+    @keyframes badgePopIn {
+      0% { opacity: 0; transform: translateY(-28px) scale(0.92); }
+      65% { opacity: 1; transform: translateY(4px) scale(1.02); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .badge-pop-enter {
+      animation: badgePopIn 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <div id="launch-splash" class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3" style="background:var(--bg)">
+    <div class="w-16 h-16 rounded-2xl card flex items-center justify-center" style="border-color:rgba(229,149,70,0.45)">
+      <svg viewBox="0 0 32 32" class="w-9 h-9" fill="none">
+        <path d="M16 4c2.3 3.6 4.5 5.6 4.5 9.5 0 2.6-1.5 4.5-4.5 5.8-3-1.3-4.5-3.2-4.5-5.8 0-3.1 2.5-6 4.5-9.5z" fill="#e59546"/>
+        <rect x="4" y="23.5" width="24" height="2.4" rx="1.2" fill="currentColor"/>
+        <rect x="7" y="20.5" width="2.8" height="8.4" rx="1" fill="currentColor"/>
+        <rect x="22.2" y="20.5" width="2.8" height="8.4" rx="1" fill="currentColor"/>
+      </svg>
+    </div>
+    <div class="font-ui-title text-2xl">SplitLab</div>
+  </div>
+
+  <!-- Bannière animée : Badge débloqué (sans icône) -->
+  <div id="badge-unlock-banner" class="hidden fixed top-4 inset-x-0 z-50 px-4 pointer-events-none">
+    <button type="button" id="badge-unlock-card" class="max-w-sm mx-auto w-full pointer-events-auto card px-4 py-3 text-left" style="border-color:rgba(229,149,70,0.65);background:var(--card)">
+      <div class="text-[10px] uppercase tracking-[0.16em] font-semibold" style="color:var(--accent)">Badge débloqué</div>
+      <div id="badge-unlock-title" class="text-sm font-semibold truncate">—</div>
+      <div id="badge-unlock-desc" class="text-[11px] truncate" style="color:var(--muted)">—</div>
+    </button>
+  </div>
+
+  <!-- Auto-guide première ouverture -->
+  <div id="coach-overlay" class="hidden fixed inset-x-0 bottom-24 z-50 px-4 pointer-events-none">
+    <div class="max-w-lg mx-auto pointer-events-auto card p-4 space-y-3 shadow-2xl" style="border-color:rgba(229,149,70,0.65)">
+      <div class="flex items-center justify-between gap-2">
+        <span id="coach-step-label" class="text-[10px] uppercase tracking-[0.16em] font-semibold" style="color:var(--accent)">Étape 1 / 7</span>
+        <button type="button" id="coach-skip" class="text-[11px]" style="color:var(--muted)">Passer</button>
+      </div>
+      <div class="space-y-1">
+        <div id="coach-title" class="font-ui-title text-base">Titre</div>
+        <p id="coach-desc" class="text-xs leading-relaxed" style="color:var(--muted)">Description</p>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button type="button" id="coach-prev" class="btn-ghost px-3 py-1.5 text-xs">Précédent</button>
+        <button type="button" id="coach-next" class="btn-solid px-4 py-1.5 text-xs">Suivant</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast discret uniquement -->
+  <div class="fixed top-3 inset-x-0 z-40 pointer-events-none px-4">
+    <div class="max-w-lg mx-auto flex justify-end">
+      <span id="toast-badge" class="hidden text-[11px] px-2.5 py-1 rounded-full btn-ghost shadow-lg"></span>
+    </div>
+  </div>
+
+  <!-- MODALE CALENDRIER LOCK IN -->
+  <div id="streak-calendar-modal" data-dismissable="true" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card p-5 max-w-md w-full space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Historique lock in</div>
+          <h2 id="cal-month-label" class="font-ui-title text-xl">—</h2>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="cal-prev-month" class="btn-ghost px-2.5 py-1 text-xs">←</button>
+          <button type="button" id="cal-next-month" class="btn-ghost px-2.5 py-1 text-xs">→</button>
+          <button type="button" id="cal-close" class="btn-ghost px-2.5 py-1 text-xs">✕</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-7 gap-1 text-center text-[10px] uppercase tracking-wider" style="color:var(--subtle)">
+        <span>L</span><span>Ma</span><span>Me</span><span>J</span><span>V</span><span>S</span><span>D</span>
+      </div>
+      <div id="cal-days-grid" class="grid grid-cols-7 gap-1.5"></div>
+      <div class="pt-2 border-t flex items-center justify-between text-xs" style="border-color:var(--border-soft);color:var(--muted)">
+        <span id="cal-month-summary">0 jour validé ce mois</span>
+        <span class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:var(--accent)"></span>
+          Séance loguée
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÉCRAN BILAN PLEIN ÉCRAN -->
+  <div id="recap-overlay" class="hidden fixed inset-0 z-50 recap-fullscreen overflow-y-auto">
+    <div class="max-w-lg mx-auto min-h-full px-5 py-7 flex flex-col justify-between gap-6">
+      <div class="space-y-6">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-[0.18em] px-3 py-1 rounded-full" style="background:#141210;color:#f5efe5">Accomplissement</span>
+          <button type="button" id="btn-close-recap" class="px-3.5 py-1.5 rounded-full text-xs font-semibold" style="background:rgba(20,18,16,0.1);color:#141210">Fermer</button>
+        </div>
+        <div class="space-y-2">
+          <div id="recap-date" class="text-xs uppercase tracking-widest opacity-65">—</div>
+          <h2 id="recap-title" class="font-ui-title text-4xl leading-none">Séance bouclée</h2>
+          <p id="recap-headline" class="text-sm opacity-80 leading-relaxed">Régularité validée. Chaque série compte.</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="recap-metric p-4"><div class="text-[11px] uppercase tracking-wider opacity-65">Durée</div><div id="recap-duration" class="font-mono-num text-3xl font-semibold mt-1">00:00</div></div>
+          <div class="recap-metric p-4"><div class="text-[11px] uppercase tracking-wider opacity-65">Volume total</div><div id="recap-vol" class="font-mono-num text-3xl font-semibold mt-1">0 kg</div></div>
+          <div class="recap-metric p-4"><div class="text-[11px] uppercase tracking-wider opacity-65">Séries validées</div><div id="recap-sets" class="font-mono-num text-3xl font-semibold mt-1">0</div></div>
+          <div class="recap-metric p-4"><div class="text-[11px] uppercase tracking-wider opacity-65">Alertes</div><div id="recap-alerts" class="font-mono-num text-xl font-semibold mt-2">0 alerte</div></div>
+        </div>
+        <div class="recap-metric p-4 space-y-2">
+          <div class="text-[11px] uppercase tracking-wider opacity-65">Groupes &amp; exercices</div>
+          <div id="recap-muscles" class="text-sm font-semibold">—</div>
+          <div id="recap-details" class="text-xs opacity-75 leading-relaxed">—</div>
+        </div>
+      </div>
+      <div class="space-y-2.5 pt-2">
+        <button type="button" id="btn-copy-recap" class="w-full py-3.5 rounded-2xl text-sm font-bold" style="background:#141210;color:#f5efe5">Copier le bilan</button>
+        <button type="button" id="btn-new-session" class="w-full py-3.5 rounded-2xl text-sm font-bold" style="background:#e59546;color:#141210">Archiver &amp; nouvelle séance</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Connexion E-mail / Sync Cloud -->
+  <div id="auth-modal" data-dismissable="true" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="auth-form" class="card p-5 max-w-sm w-full space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-sm font-semibold">Compte &amp; Synchronisation</div>
+          <p class="text-xs" style="color:var(--muted)">Retrouve tes séances sur tous tes appareils.</p>
+        </div>
+        <button type="button" id="auth-close" class="btn-ghost px-2.5 py-1 text-xs">✕</button>
+      </div>
+      <div class="space-y-2.5">
+        <input id="auth-email" type="email" required placeholder="ton@email.com" class="field w-full px-3.5 py-2.5 text-sm" />
+        <input id="auth-password" type="password" placeholder="Mot de passe (optionnel pour lien magique)" class="field w-full px-3.5 py-2.5 text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="submit" class="btn-solid py-2.5 text-xs">Connexion / Créer</button>
+        <button type="button" id="btn-auth-magic" class="btn-ghost py-2.5 text-xs font-medium">Lien magique</button>
+      </div>
+      <p class="text-[11px] leading-relaxed" style="color:var(--muted)">
+        Synchronisation via Supabase. Si tu crées un compte avec mot de passe, vérifie tes e-mails pour confirmer si demandé.
+      </p>
+    </form>
+  </div>
+
+  <!-- Modale Confirmation -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card p-5 max-w-sm w-full space-y-4">
+      <div class="space-y-1">
+        <div id="confirm-title" class="text-sm font-semibold">Confirmation</div>
+        <p id="confirm-message" class="text-xs leading-relaxed" style="color:var(--muted)"></p>
+      </div>
+      <button type="button" id="confirm-export-csv" class="hidden btn-ghost w-full py-2 text-xs font-medium" style="color:var(--accent)">Exporter un CSV de secours d’abord</button>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="confirm-cancel" class="btn-ghost py-2.5 text-xs font-medium">Annuler</button>
+        <button type="button" id="confirm-ok" class="w-full py-2.5 rounded-xl border border-red-500/40 bg-red-500/15 text-red-400 text-xs font-semibold">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale rapide exercice -->
+  <div id="quick-ex-modal" data-dismissable="true" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <form id="quick-ex-form" class="card p-4 max-w-md w-full space-y-3">
+      <div class="flex items-center justify-between"><div class="text-sm font-semibold">Exercice suivant</div><button type="button" id="quick-ex-close" class="btn-ghost px-2.5 py-1 text-xs">✕</button></div>
+      <div class="grid grid-cols-2 gap-2">
+        <select id="qex-muscle" class="field px-2.5 py-2 text-xs"><option value="Pectoraux">Pectoraux</option><option value="Dos">Dos</option><option value="Épaules">Épaules</option><option value="Bras">Bras</option><option value="Avant-bras">Avant-bras</option><option value="Quadriceps">Quadriceps</option><option value="Ischios">Ischios</option><option value="Mollets">Mollets</option></select>
+        <select id="qex-equip" class="field px-2.5 py-2 text-xs"><option value="Barre fixe">Barre fixe</option><option value="Barres parallèles">Barres parallèles</option><option value="Barre EZ">Barre EZ</option><option value="Anneaux">Anneaux</option><option value="Poulie">Poulie</option><option value="Smith">Smith</option><option value="Haltères">Haltères</option><option value="Machine">Machine</option><option value="Sol / PDC">Sol / PDC</option></select>
+      </div>
+      <input id="qex-name" type="text" required placeholder="Nom de l’exercice (ex. Curl barre EZ)" class="field w-full px-3 py-2.5 text-sm" />
+      <div id="qex-suggestions" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto"></div>
+      <button type="submit" class="btn-solid w-full py-2.5 text-sm">Passer à cet exercice</button>
+    </form>
+  </div>
+
+  <!-- Barre Annuler -->
+  <div id="undo-bar" class="hidden fixed bottom-24 inset-x-0 z-40 px-4 pointer-events-none">
+    <div class="max-w-lg mx-auto pointer-events-auto card px-3.5 py-2.5 flex items-center justify-between gap-3 shadow-xl" style="border-color:rgba(229,149,70,0.45)">
+      <div class="text-xs min-w-0 truncate"><span id="undo-label">Action effectuée</span><span id="undo-timer" class="ml-1.5 font-mono-num" style="color:var(--muted)">5s</span></div>
+      <button type="button" id="undo-btn" class="btn-solid px-3 py-1.5 text-xs shrink-0">Annuler</button>
+    </div>
+  </div>
+
+  <!-- Modales existantes -->
+  <div id="session-modal" data-dismissable="true" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-5">
+    <form id="session-modal-form" class="card p-5 max-w-sm w-full space-y-4">
+      <div class="space-y-0.5"><div class="text-sm font-semibold">Nouvelle séance</div><p class="text-xs" style="color:var(--muted)">Donne un nom à ton bloc d’entraînement.</p></div>
+      <input id="session-modal-input" type="text" required maxlength="32" placeholder="Ex. Haut A, Bras EZ, Jambes…" class="field w-full px-3.5 py-2.5 text-sm" />
+      <div class="flex items-center gap-2"><button type="button" id="session-modal-cancel" class="btn-ghost flex-1 py-2.5 text-xs font-medium">Annuler</button><button type="submit" class="btn-solid flex-1 py-2.5 text-xs">Ajouter</button></div>
+    </form>
+  </div>
+
+  <div id="report-modal" data-dismissable="true" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="report-form" class="card p-5 max-w-md w-full space-y-3.5">
+      <div class="flex items-center justify-between"><div><div class="text-sm font-semibold">Signaler un problème</div><p class="text-xs" style="color:var(--muted)">Enregistré localement + copie du rapport.</p></div><button type="button" id="report-close" class="btn-ghost px-2.5 py-1 text-xs">✕</button></div>
+      <div class="grid grid-cols-2 gap-2">
+        <select id="rep-type" class="field px-3 py-2 text-xs"><option value="Exercice / Repères">Exercice / Repères</option><option value="Calcul / Lock in">Calcul / Lock in</option><option value="Affichage / Thème">Affichage / Thème</option><option value="Autre bug">Autre bug</option></select>
+        <input id="rep-context" type="text" placeholder="Exercice ou onglet" class="field px-3 py-2 text-xs" />
+      </div>
+      <textarea id="rep-desc" rows="3" required placeholder="Décris brièvement ce qui ne va pas…" class="field w-full px-3 py-2 text-xs"></textarea>
+      <button type="submit" class="btn-solid w-full py-2.5 text-xs">Enregistrer &amp; copier</button>
+      <div id="report-history" class="space-y-1.5 max-h-32 overflow-y-auto"></div>
+    </form>
+  </div>
+
+  <div id="guide-modal" data-dismissable="true" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card p-4 max-w-md w-full space-y-3.5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2"><div><div id="guide-title" class="text-sm font-semibold">Exercice</div><div id="guide-meta" class="text-[11px]" style="color:var(--muted)">—</div></div><button type="button" id="guide-close" class="btn-ghost px-2.5 py-1 text-xs">✕</button></div>
+      <div class="flex items-center justify-between gap-2"><span class="text-[10px] uppercase tracking-widest" style="color:var(--subtle)">Exécution (4 étapes max)</span><a id="guide-yt-search" href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost px-3 py-1.5 text-[11px] font-medium" style="color:var(--accent)">Trouver tuto vidéo ↗</a></div>
+      <div class="rounded-xl p-3 border" style="background:var(--stage);border-color:var(--border-soft)"><ol id="guide-steps" class="list-decimal list-inside text-xs space-y-1.5 leading-relaxed"></ol></div>
+      <div class="rounded-xl p-3 space-y-1.5 border" style="background:var(--stage);border-color:var(--border-soft)"><div class="text-[10px] uppercase tracking-widest" style="color:var(--subtle)">Conseils</div><ul id="guide-tips" class="list-disc list-inside text-xs space-y-1 leading-relaxed" style="color:var(--muted)"></ul></div>
+      <div class="rounded-xl p-3 space-y-1.5 border" style="background:var(--stage);border-color:var(--border-soft)">
+        <div class="flex items-center justify-between"><label for="guide-note" class="text-[10px] uppercase tracking-widest" style="color:var(--subtle)">Note perso (auto-sauvegarde)</label><span id="guide-note-status" class="text-[10px]" style="color:var(--muted)">—</span></div>
+        <textarea id="guide-note" rows="2" placeholder="Repère hauteur hanches, angle buste, prise poignet…" class="field w-full px-2.5 py-2 text-xs"></textarea>
+        <button type="button" id="guide-note-save" class="btn-ghost px-3 py-1.5 text-[11px] font-medium">Enregistrer la note</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Onboarding -->
+  <div id="onboarding" class="fixed inset-0 z-40 backdrop-blur-sm flex items-center justify-center p-5" style="background:var(--bg)">
+    <form id="onb-form" class="card p-6 max-w-sm w-full space-y-5">
+      <div class="space-y-1"><h1 class="font-ui-title text-2xl">SplitLab</h1><p class="text-xs" style="color:var(--muted)">Point de départ pour tes courbes et ton volume.</p></div>
+      <div class="space-y-3.5">
+        <div><label for="onb-name" class="block text-[11px] mb-1" style="color:var(--muted)">Prénom ou pseudo</label><input id="onb-name" type="text" placeholder="Optionnel" class="field w-full px-3.5 py-2.5 text-sm" /></div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label for="onb-start-weight" class="block text-[11px] mb-1" style="color:var(--muted)">Poids de départ (kg) *</label><input id="onb-start-weight" type="number" step="0.1" min="25" max="250" required placeholder="70.0" class="field w-full px-3.5 py-2.5 text-sm font-mono-num" /></div>
+          <div><label for="onb-goal" class="block text-[11px] mb-1" style="color:var(--muted)">Poids objectif (kg)</label><input id="onb-goal" type="number" step="0.1" min="25" max="250" placeholder="75.0" class="field w-full px-3.5 py-2.5 text-sm font-mono-num" /></div>
+        </div>
+        <div><span class="block text-[11px] mb-1.5" style="color:var(--muted)">Séances visées / semaine</span><div id="onb-sessions-pills" class="grid grid-cols-5 gap-1.5"><button type="button" data-val="1" class="onb-sess-btn btn-ghost py-2 text-sm font-mono-num">1</button><button type="button" data-val="2" class="onb-sess-btn btn-ghost py-2 text-sm font-mono-num">2</button><button type="button" data-val="3" class="onb-sess-btn btn-ghost py-2 text-sm font-mono-num">3</button><button type="button" data-val="4" class="onb-sess-btn pill-active btn-ghost py-2 text-sm font-mono-num">4</button><button type="button" data-val="5" class="onb-sess-btn btn-ghost py-2 text-sm font-mono-num">5</button></div></div>
+      </div>
+      <button type="submit" class="btn-solid w-full py-3 text-sm">Démarrer</button>
+    </form>
+  </div>
+
+  <main class="max-w-lg mx-auto px-4 pt-4 space-y-3.5">
+
+    <!-- 1. SÉANCE -->
+    <section id="view-session" class="space-y-3.5">
+      <div id="coach-streak-card" class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-baseline gap-2">
+            <h1 class="font-ui-title text-2xl tracking-wider">LOCK IN</h1>
+            <span id="streak-total" class="text-xs font-mono-num" style="color:var(--muted)">0 séances</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="streak-week" class="text-xs font-mono-num" style="color:var(--muted)">0 / 4</span>
+            <button type="button" id="btn-open-streak-cal" class="btn-ghost px-2.5 py-1 text-[11px] font-medium">Calendrier</button>
+          </div>
+        </div>
+        <div id="week-flames" class="grid grid-cols-7 gap-1.5"></div>
+      </div>
+
+      <!-- Chrono séance (indépendant) -->
+      <div id="coach-clock-card" class="card p-4 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Chrono séance · <span id="session-clock-state">Prêt</span></div>
+          <div id="session-clock" class="text-3xl font-mono-num font-semibold tracking-tight mt-0.5">00:00</div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btn-start-session" class="btn-solid px-4 py-2 text-xs">Démarrer</button>
+          <button type="button" id="btn-finish-session" class="btn-ghost px-3 py-2 text-xs font-semibold" style="color:var(--accent)">Terminer</button>
+        </div>
+      </div>
+
+      <!-- Minuteur repos (indépendant + min/sec + -15/+15) -->
+      <div id="coach-rest-card" class="card p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Minuteur repos · <span id="timer-status">Prêt</span></div>
+            <div id="timer-display" class="text-2xl font-mono-num font-semibold mt-0.5">01:30</div>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" id="timer-minus-15" class="btn-ghost px-2.5 py-1.5 text-xs font-mono-num">-15s</button>
+            <button type="button" id="timer-plus-15" class="btn-ghost px-2.5 py-1.5 text-xs font-mono-num">+15s</button>
+            <button type="button" id="timer-toggle" class="btn-solid px-3 py-1.5 text-xs">Go</button>
+            <button type="button" id="timer-reset" class="btn-ghost px-2.5 py-1.5 text-xs">↺</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2 border-t" style="border-color:var(--border-soft)">
+          <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1">
+              <input id="timer-custom-min" type="number" min="0" max="30" inputmode="numeric" placeholder="0" onfocus="this.select()" class="field w-12 px-1.5 py-1 text-xs font-mono-num text-center" />
+              <span class="text-[10px]" style="color:var(--muted)">min</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <input id="timer-custom-sec" type="number" min="0" max="59" inputmode="numeric" placeholder="00" onfocus="this.select()" class="field w-12 px-1.5 py-1 text-xs font-mono-num text-center" />
+              <span class="text-[10px]" style="color:var(--muted)">sec</span>
+            </div>
+            <button type="button" id="timer-apply-sec" class="btn-ghost px-2.5 py-1 text-[10px] font-semibold">Régler</button>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" data-preset="60" class="timer-preset btn-ghost px-2 py-1 text-[10px] font-mono-num">1m</button>
+            <button type="button" data-preset="90" class="timer-preset pill-active btn-ghost px-2 py-1 text-[10px] font-mono-num">1m30</button>
+            <button type="button" data-preset="180" class="timer-preset btn-ghost px-2 py-1 text-[10px] font-mono-num">3m</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <div id="session-ex-pills" class="flex items-center gap-1.5"></div>
+        <button type="button" id="btn-quick-next-ex" class="ex-chip btn-solid shrink-0">+ Exo</button>
+      </div>
+
+      <div id="coach-draft-card" class="card p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <select id="inp-session" class="bg-transparent text-xs font-semibold outline-none max-w-[140px] truncate"></select>
+            <button type="button" id="btn-add-session-label" class="btn-ghost w-6 h-6 flex items-center justify-center text-xs" title="Créer une séance">+</button>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="prev-hint" class="text-[11px] font-mono-num" style="color:var(--muted)">—</span>
+            <button type="button" id="btn-open-guide" class="btn-ghost px-2.5 py-1 text-[11px] font-medium" style="color:var(--accent)">Fiche</button>
+          </div>
+        </div>
+
+        <input id="inp-exercise" type="text" placeholder="Exercice actif" onfocus="this.select()" class="field w-full px-3.5 py-2.5 text-sm font-medium" />
+
+        <details class="rounded-xl border px-3 py-2" style="background:var(--stage);border-color:var(--border-soft)">
+          <summary class="text-[11px] font-medium cursor-pointer" style="color:var(--muted)">Muscle, matériel, ressenti &amp; auto-repos</summary>
+          <div class="pt-2.5 space-y-2.5">
+            <div class="grid grid-cols-2 gap-2">
+              <select id="inp-muscle" class="field px-2.5 py-2 text-xs"><option value="Pectoraux">Pectoraux</option><option value="Dos">Dos</option><option value="Épaules">Épaules</option><option value="Bras">Bras</option><option value="Avant-bras">Avant-bras</option><option value="Quadriceps">Quadriceps</option><option value="Ischios">Ischios</option><option value="Mollets">Mollets</option></select>
+              <select id="inp-equip" class="field px-2.5 py-2 text-xs"><option value="Barre fixe">Barre fixe</option><option value="Barres parallèles">Barres parallèles</option><option value="Barre EZ">Barre EZ</option><option value="Anneaux">Anneaux</option><option value="Poulie">Poulie</option><option value="Smith">Smith</option><option value="Haltères">Haltères</option><option value="Machine">Machine</option><option value="Sol / PDC">Sol / PDC</option></select>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <label class="flex items-center gap-1.5 text-xs cursor-pointer"><input id="inp-bw" type="checkbox" class="w-3.5 h-3.5" style="accent-color:var(--accent)" /><span>PDC</span></label>
+                <label class="flex items-center gap-1.5 text-xs cursor-pointer"><input id="inp-auto-rest" type="checkbox" class="w-3.5 h-3.5" style="accent-color:var(--accent)" /><span>Auto-repos</span></label>
+              </div>
+              <div class="grid grid-cols-3 gap-1 w-36">
+                <button type="button" data-comfort="ok" class="comfort-btn pill-active btn-ghost py-1 text-[10px]">OK</button>
+                <button type="button" data-comfort="gene" class="comfort-btn btn-ghost py-1 text-[10px]">Gêne</button>
+                <button type="button" data-comfort="douleur" class="comfort-btn btn-ghost py-1 text-[10px]">Douleur</button>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <div class="grid grid-cols-[30px_1fr_1fr_46px_34px_36px_34px] gap-1 text-[10px] uppercase tracking-wider text-center" style="color:var(--subtle)">
+          <span>#</span><span id="lbl-weight">kg</span><span>Reps</span><span>RIR</span><span>✓</span><span>Dup</span><span>✕</span>
+        </div>
+        <div id="draft-rows" class="space-y-1.5"></div>
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" id="btn-add-row" class="btn-ghost px-3 py-2 text-xs font-medium">+ Série</button>
+          <button type="button" id="btn-remove-row" class="btn-ghost px-2.5 py-2 text-xs font-medium">- Série</button>
+          <button type="button" id="btn-next-ex-cta" class="btn-solid flex-1 py-2 text-xs">Exo suivant</button>
+        </div>
+        <div id="adjust-hint" class="text-[11px] px-3 py-2 rounded-xl" style="background:var(--stage);color:var(--muted)">Tape direct dans une case pour remplacer, puis coche ✓.</div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between px-1"><span class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Séries validées</span><span id="sets-count" class="text-xs font-mono-num" style="color:var(--subtle)">0</span></div>
+        <div id="sets-list" class="space-y-1.5"></div>
+      </div>
+      <div class="card p-4 space-y-2">
+        <div class="flex items-center justify-between"><span class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Historique archivé</span><span id="history-count" class="text-xs font-mono-num" style="color:var(--subtle)">0</span></div>
+        <div id="history-list" class="space-y-1.5"></div>
+      </div>
+      <button type="button" id="btn-reopen-recap" class="hidden btn-solid w-full py-3 text-xs">Afficher le bilan plein écran</button>
+    </section>
+
+    <!-- 2. EXERCICES -->
+    <section id="view-exercises" class="hidden space-y-3.5">
+      <div class="card p-1.5 grid grid-cols-2 gap-1.5">
+        <button type="button" id="ex-subtab-library" class="btn-ghost pill-active py-2 text-xs">Bibliothèque</button>
+        <button type="button" id="ex-subtab-import" class="btn-ghost py-2 text-xs">Import texte</button>
+      </div>
+
+      <div id="ex-pane-library" class="space-y-3.5">
+        <form id="ex-lib-form" class="card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Ajouter un exercice</span>
+            <button type="button" id="btn-seed-bw" class="text-[11px] underline" style="color:var(--accent)">+ Exemples PDC</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="lib-muscle" class="field px-2.5 py-2.5 text-xs"><option value="Pectoraux">Pectoraux</option><option value="Dos">Dos</option><option value="Épaules">Épaules</option><option value="Bras">Bras</option><option value="Avant-bras">Avant-bras</option><option value="Quadriceps">Quadriceps</option><option value="Ischios">Ischios</option><option value="Mollets">Mollets</option></select>
+            <select id="lib-equip" class="field px-2.5 py-2.5 text-xs"><option value="Barre fixe">Barre fixe</option><option value="Barres parallèles">Barres parallèles</option><option value="Barre EZ">Barre EZ</option><option value="Anneaux">Anneaux</option><option value="Poulie">Poulie</option><option value="Smith">Smith</option><option value="Haltères">Haltères</option><option value="Machine">Machine</option><option value="Sol / PDC">Sol / PDC</option></select>
+          </div>
+          <input id="lib-name" type="text" required placeholder="Ex. Curl barre EZ ou Incliné Smith" class="field w-full px-3 py-2.5 text-sm" />
+          <label class="flex items-center gap-2 text-xs cursor-pointer"><input id="lib-bw" type="checkbox" class="w-4 h-4" style="accent-color:var(--accent)" /><span>Poids du corps (lest optionnel)</span></label>
+          <button type="submit" class="btn-solid w-full py-2.5 text-sm">Ajouter &amp; ouvrir la fiche</button>
+        </form>
+
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Mes exercices</span>
+              <span id="lib-count" class="text-xs font-mono-num" style="color:var(--subtle)">0</span>
+            </div>
+            <button type="button" id="btn-delete-all-exercises" class="px-2.5 py-1.5 rounded-xl border border-red-500/40 bg-red-500/15 text-red-400 text-xs font-semibold flex items-center gap-1.5" title="Supprimer tous les exercices">
+              <span>Tout supprimer</span>
+            </button>
+          </div>
+          <div id="lib-list" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <div id="ex-pane-import" class="hidden space-y-3.5">
+        <div class="card p-4 space-y-3">
+          <div>
+            <h2 class="font-ui-title text-lg">Import intégral (texte / note)</h2>
+            <p class="text-[11px]" style="color:var(--muted)">Colle ta liste d’exercices. Chaque ligne est conservée sans rien oublier.</p>
+          </div>
+          <textarea id="import-raw-text" rows="6" placeholder="Ex.&#10;Développé incliné Smith&#10;T-Bar row prise large&#10;Curl barre EZ" class="field w-full px-3 py-2.5 text-xs leading-relaxed"></textarea>
+          <button type="button" id="btn-parse-import" class="btn-solid w-full py-2.5 text-xs">Charger toutes les lignes</button>
+        </div>
+
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Lignes extraites</span>
+            <span id="import-preview-count" class="text-xs font-mono-num" style="color:var(--muted)">0</span>
+          </div>
+          <div id="import-preview-list" class="space-y-2">
+            <div class="text-xs" style="color:var(--subtle)">Aucune ligne chargée pour l’instant.</div>
+          </div>
+          <button type="button" id="btn-apply-import" class="hidden btn-solid w-full py-2.5 text-xs">Tout ajouter à la bibliothèque &amp; séance</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PROGRESSION -->
+    <section id="view-progress" class="hidden space-y-3.5">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="card p-4"><div class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Poids</div><div id="kpi-weight" class="text-xl font-mono-num font-semibold mt-1">—</div><div id="kpi-weight-delta" class="text-xs font-mono-num mt-0.5" style="color:var(--subtle)">—</div></div>
+        <div class="card p-4"><div class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Volume</div><div id="kpi-volume" class="text-xl font-mono-num font-semibold mt-1">0 kg</div><div id="kpi-sets" class="text-xs font-mono-num mt-0.5" style="color:var(--subtle)">0 séries</div></div>
+      </div>
+      <div class="card p-4 space-y-3"><div class="flex items-center justify-between gap-2"><span class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Poids corporel</span><div class="flex items-center gap-1.5"><input id="inp-bodyweight" type="number" step="0.1" inputmode="decimal" onfocus="this.select()" placeholder="kg" class="field w-20 px-2.5 py-1.5 text-xs font-mono-num" /><button id="btn-add-weight" type="button" class="btn-solid px-3 py-1.5 text-xs">+</button></div></div><canvas id="weightChart" height="170"></canvas></div>
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Charge loguée (kg)</span>
+          <select id="load-exercise-select" class="field px-2.5 py-1.5 text-xs max-w-[155px]"></select>
+        </div>
+        <canvas id="loadChart" height="175"></canvas>
+      </div>
+      <div class="card p-4 space-y-3"><span class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Volume / muscle</span><canvas id="muscleChart" height="165"></canvas></div>
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Meilleures charges loguées</span>
+          <span id="pr-count" class="text-xs font-mono-num" style="color:var(--subtle)">0</span>
+        </div>
+        <div id="pr-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- 4. PROGRAMME -->
+    <section id="view-program" class="hidden space-y-3.5">
+      <div class="relative overflow-hidden card p-5" style="border-color:rgba(229,149,70,0.4)">
+        <div class="teaser-blur space-y-3.5" aria-hidden="true">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-[10px] uppercase tracking-widest" style="color:var(--accent)">Bloc 4 jours</div>
+              <div class="font-ui-title text-xl">Hypertrophie &amp; Contrôle</div>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-full btn-ghost">RIR 1–2</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-xl border" style="background:var(--stage);border-color:var(--border-soft)">
+              <div class="text-xs font-semibold">Haut A</div>
+              <div class="text-[11px]" style="color:var(--muted)">Incliné Smith · T-Bar · Poulie</div>
+            </div>
+            <div class="p-3 rounded-xl border" style="background:var(--stage);border-color:var(--border-soft)">
+              <div class="text-xs font-semibold">Jambes</div>
+              <div class="text-[11px]" style="color:var(--muted)">Presse · Leg curl · Hip thrust</div>
+            </div>
+          </div>
+          <div class="h-24 rounded-xl border" style="background:var(--stage);border-color:var(--border-soft)"></div>
+        </div>
+
+        <div class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center space-y-3" style="background:rgba(9,10,13,0.56)">
+          <div class="w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg" style="background:var(--card);border:1px solid rgba(229,149,70,0.5);color:var(--accent)">
+            <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          </div>
+          <div class="space-y-1 max-w-xs">
+            <div class="text-[10px] uppercase tracking-widest font-semibold" style="color:var(--accent)">En préparation</div>
+            <h2 class="font-ui-title text-xl">Programme à venir</h2>
+            <p class="text-xs leading-relaxed" style="color:var(--muted)">
+              Quelque chose arrive ici : cycles structurés, ajustements automatiques et suivi dédié seront bientôt débloqués.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. PROFIL -->
+    <section id="view-profile" class="hidden space-y-3.5">
+      <div class="card p-4 flex items-center gap-3.5">
+        <div class="relative shrink-0"><div id="prof-avatar" class="w-14 h-14 rounded-full btn-ghost flex items-center justify-center text-base font-semibold overflow-hidden">A</div><label for="prof-photo-input" class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full btn-solid flex items-center justify-center text-xs font-bold cursor-pointer">+</label><input id="prof-photo-input" type="file" accept="image/*" class="hidden" /></div>
+        <div class="min-w-0 flex-1"><div id="prof-summary-name" class="font-ui-title text-lg truncate">Athlète</div><div id="prof-summary-email" class="text-xs truncate mt-0.5" style="color:var(--muted)">Aucune adresse e-mail</div><div id="prof-summary-meta" class="text-[11px] font-mono-num mt-0.5" style="color:var(--subtle)">—</div></div>
+        <button type="button" id="btn-remove-photo" class="hidden text-[11px] hover:text-red-400 px-2 py-1" style="color:var(--muted)">Retirer</button>
+      </div>
+
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Compte &amp; Sauvegarde cloud</div>
+            <div id="account-status-text" class="text-xs font-medium mt-0.5">Non connecté (appareil uniquement)</div>
+          </div>
+          <span id="account-provider-badge" class="text-[10px] px-2 py-0.5 rounded-full btn-ghost" style="color:var(--muted)">Local</span>
+        </div>
+        <div id="account-signed-out">
+          <button type="button" id="btn-open-auth" class="btn-solid w-full py-2.5 text-xs">Connexion / Créer un compte E-mail</button>
+        </div>
+        <div id="account-signed-in" class="hidden space-y-2">
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="btn-sync-now" class="btn-solid py-2 text-xs">Synchroniser</button>
+            <button type="button" id="btn-sign-out" class="btn-ghost py-2 text-xs font-medium">Déconnexion</button>
+          </div>
+          <div id="last-sync-label" class="text-[11px]" style="color:var(--muted)">Dernière synchro : —</div>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2.5"><span class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Apparence</span><div class="grid grid-cols-3 gap-1.5"><button type="button" data-theme-choice="dark" class="theme-btn btn-ghost py-2 text-xs">Sombre</button><button type="button" data-theme-choice="light" class="theme-btn btn-ghost py-2 text-xs">Clair</button><button type="button" data-theme-choice="system" class="theme-btn btn-ghost py-2 text-xs">Système</button></div></div>
+      <div class="card p-4 space-y-3"><div class="flex items-center justify-between gap-2"><span class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Badges</span><div class="flex items-center gap-1.5"><button type="button" id="badge-filter-all" class="btn-ghost pill-active px-2 py-0.5 text-[10px]">Tous</button><button type="button" id="badge-filter-ok" class="btn-ghost px-2 py-0.5 text-[10px]">Débloqués</button><span id="badges-count" class="text-xs font-mono-num ml-1" style="color:var(--muted)">0</span></div></div><div id="badges-grid" class="grid grid-cols-2 gap-2"></div></div>
+      <div class="card p-4 space-y-3.5">
+        <span class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Informations &amp; objectifs</span>
+        <div class="grid grid-cols-2 gap-3"><div><label for="prof-name" class="block text-[11px] mb-1" style="color:var(--muted)">Prénom / Pseudo</label><input id="prof-name" type="text" class="field w-full px-3 py-2 text-sm" /></div><div><label for="prof-email" class="block text-[11px] mb-1" style="color:var(--muted)">Adresse e-mail</label><input id="prof-email" type="email" class="field w-full px-3 py-2 text-sm" /></div></div>
+        <div><span class="block text-[11px] mb-1.5" style="color:var(--muted)">Séances visées / semaine</span><div id="prof-sessions-pills" class="grid grid-cols-5 gap-1.5"><button type="button" data-val="1" class="prof-sess-btn btn-ghost py-2 text-sm font-mono-num">1</button><button type="button" data-val="2" class="prof-sess-btn btn-ghost py-2 text-sm font-mono-num">2</button><button type="button" data-val="3" class="prof-sess-btn btn-ghost py-2 text-sm font-mono-num">3</button><button type="button" data-val="4" class="prof-sess-btn btn-ghost py-2 text-sm font-mono-num">4</button><button type="button" data-val="5" class="prof-sess-btn btn-ghost py-2 text-sm font-mono-num">5</button></div></div>
+        <div class="grid grid-cols-2 gap-3"><div><label for="prof-start-weight" class="block text-[11px] mb-1" style="color:var(--muted)">Poids de départ (kg)</label><input id="prof-start-weight" type="number" step="0.1" class="field w-full px-3 py-2 text-sm font-mono-num" /></div><div><label for="prof-goal" class="block text-[11px] mb-1" style="color:var(--muted)">Poids objectif (kg)</label><input id="prof-goal" type="number" step="0.1" class="field w-full px-3 py-2 text-sm font-mono-num" /></div></div>
+        <div><label for="prof-rest" class="block text-[11px] mb-1" style="color:var(--muted)">Repos par défaut (secondes)</label><input id="prof-rest" type="number" step="5" min="5" max="900" class="field w-full px-3 py-2 text-sm font-mono-num" /></div>
+        <button id="btn-save-profile" type="button" class="btn-solid w-full py-2.5 text-sm">Sauvegarder</button>
+      </div>
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between"><span class="text-[10px] uppercase tracking-[0.16em]" style="color:var(--subtle)">Notifications</span><button type="button" id="btn-perm-notif" class="text-[11px] underline">Autoriser</button></div>
+        <label class="flex items-center justify-between text-sm cursor-pointer"><span>Nouveautés e-mail</span><input id="pref-notif-news" type="checkbox" class="w-4 h-4" style="accent-color:var(--accent)" /></label>
+        <label class="flex items-center justify-between text-sm cursor-pointer"><span>Rappel séance</span><input id="pref-notif-session" type="checkbox" class="w-4 h-4" style="accent-color:var(--accent)" /></label>
+        <label class="flex items-center justify-between text-sm cursor-pointer"><span>Fin de repos</span><input id="pref-notif-timer" type="checkbox" class="w-4 h-4" style="accent-color:var(--accent)" /></label>
+        <label class="flex items-center justify-between text-sm cursor-pointer"><span>Nouveau record</span><input id="pref-notif-pr" type="checkbox" class="w-4 h-4" style="accent-color:var(--accent)" /></label>
+      </div>
+
+      <div class="card p-4 space-y-2 border border-red-500/50 bg-red-500/10">
+        <div class="text-xs font-semibold text-red-400">Attention : risque de perte de données</div>
+        <p class="text-[11px] leading-relaxed text-red-300">
+          Si aucune sauvegarde cloud n’est synchronisée, appuyer sur <strong>Déconnexion</strong>,
+          <strong>Réinitialiser</strong> ou <strong>vider le cache Safari/navigateur</strong> entraînera
+          la perte définitive de tes séances, records et pesées locales. Lance une synchronisation ou exporte un CSV avant toute action.
+        </p>
+      </div>
+
+      <div class="card p-4 space-y-2.5">
+        <button id="btn-replay-guide" type="button" class="btn-ghost w-full py-2.5 text-xs font-medium">Revoir le guide de démarrage</button>
+        <button id="btn-open-report" type="button" class="btn-ghost w-full py-2.5 text-xs font-medium">Signaler un problème</button>
+        <button id="btn-export-csv" type="button" class="btn-ghost w-full py-2.5 text-xs font-medium">Exporter CSV</button>
+        <button id="btn-wipe" type="button" class="w-full py-2.5 rounded-xl border border-red-500/30 text-red-400 text-xs font-medium">Réinitialiser</button>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="fixed bottom-0 inset-x-0 z-30 backdrop-blur-md border-t pb-[env(safe-area-inset-bottom)]" style="background:var(--nav-bg);border-color:var(--border-soft)">
+    <div class="max-w-lg mx-auto px-3 py-2 grid grid-cols-5 gap-1.5">
+      <button type="button" data-tab="session" class="nav-btn active flex items-center justify-center" aria-label="Séance"><svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/></svg></button>
+      <button type="button" data-tab="exercises" class="nav-btn flex items-center justify-center" aria-label="Exercices"><svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+      <button type="button" data-tab="progress" class="nav-btn flex items-center justify-center" aria-label="Progression"><svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M17 7h4v4"/></svg></button>
+      <button type="button" data-tab="program" class="nav-btn relative flex items-center justify-center" aria-label="Programme (bientôt disponible)">
+        <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      </button>
+      <button type="button" data-tab="profile" class="nav-btn flex items-center justify-center" aria-label="Profil"><svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg></button>
+    </div>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'splitlab_v49_cloud';
+    const SUPABASE_URL = 'https://zqzrkbgrrgcsnhnnfvax.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_ubTG8S_gMxrMTNC1cRCkRA_JMlllXJ3';
+    const sb = (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    const DAYS = ['L', 'Ma', 'Me', 'J', 'V', 'S', 'D'];
+    const MUSCLES = ['Pectoraux', 'Dos', 'Épaules', 'Bras', 'Avant-bras', 'Quadriceps', 'Ischios', 'Mollets'];
+    const BW_PRESETS = [
+      { muscle: 'Dos', equip: 'Barre fixe', name: 'Muscle-up', bodyweight: true },
+      { muscle: 'Dos', equip: 'Barre fixe', name: 'Tractions pronation', bodyweight: true },
+      { muscle: 'Pectoraux', equip: 'Barres parallèles', name: 'Dips barres parallèles', bodyweight: true },
+      { muscle: 'Avant-bras', equip: 'Barre fixe', name: 'Suspension barre', bodyweight: true }
+    ];
+    const EMPTY = {
+      onboarded: false, guideSeen: false, theme: 'system', autoRest: false,
+      auth: { provider: null, email: '', connected: false, lastSyncAt: null },
+      profile: { name: '', email: '', avatar: '', startWeight: null, goalWeight: null, targetSessions: 4, restSec: 90, notifNews: true, notifSession: true, notifTimer: true, notifPR: true },
+      sessionLabels: ['Séance 1'], exerciseLibrary: [], exerciseNotes: {}, weights: [], sessions: [], sets: [], history: [], reports: [], prStreak: 0, unlockedBadges: [],
+      deletedIds: { sets: [], exercises: [], history: [] },
+      sessionRun: { active: false, finished: false, startedAt: null, elapsedSec: 0, lastRecap: null }
+    };
+
+    const COACH_STEPS = [
+      { target: 'coach-streak-card', title: 'LOCK IN & calendrier', desc: 'Visualise ta semaine en cours et ouvre Calendrier pour consulter tous les mois.' },
+      { target: 'coach-clock-card', title: 'Chrono séance', desc: 'Mesure la durée globale de ton entraînement, indépendamment du repos.' },
+      { target: 'coach-rest-card', title: 'Minuteur repos modifiable', desc: 'Règle minutes + secondes, utilise -15s / +15s ou les presets.' },
+      { target: 'coach-draft-card', title: 'Séries directes', desc: 'Clique dans une case et tape : le chiffre précédent est remplacé automatiquement.' },
+      { target: 'nav-exercises', title: 'Exercices & import texte', desc: 'Colle toute ta liste d’exercices sans rien perdre, ou vide la bibliothèque.' },
+      { target: 'nav-progress', title: 'Évolution & charges', desc: 'Suis ton poids corporel, la charge loguée et le volume par muscle.' },
+      { target: 'nav-profile', title: 'Badges & profil', desc: 'Consulte tes badges, gère le thème et synchronise ton compte cloud.' }
+    ];
+
+    let idSeq = 0;
+    function makeId() { return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}_${++idSeq}`; }
+    function escAttr(str) { return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;'); }
+
+    function toLocalIsoDate(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getCurrentWeekMondayIso() {
+      const now = new Date();
+      const offset = (now.getDay() + 6) % 7;
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+      return toLocalIsoDate(monday);
+    }
+
+    function normalizeState(p) {
+      const del = p?.deletedIds || {};
+      return {
+        ...structuredClone(EMPTY), ...(p || {}),
+        theme: ['dark', 'light', 'system'].includes(p?.theme) ? p.theme : 'system',
+        autoRest: !!p?.autoRest,
+        auth: { ...EMPTY.auth, ...((p && p.auth) || {}) },
+        profile: { ...EMPTY.profile, ...((p && p.profile) || {}) },
+        sessionLabels: Array.isArray(p?.sessionLabels) && p.sessionLabels.length ? p.sessionLabels : ['Séance 1'],
+        exerciseLibrary: Array.isArray(p?.exerciseLibrary) ? p.exerciseLibrary : [],
+        exerciseNotes: p?.exerciseNotes && typeof p.exerciseNotes === 'object' ? p.exerciseNotes : {},
+        weights: Array.isArray(p?.weights) ? p.weights : [],
+        sessions: Array.isArray(p?.sessions) ? p.sessions : [],
+        sets: Array.isArray(p?.sets) ? p.sets : [],
+        history: Array.isArray(p?.history) ? p.history : [],
+        reports: Array.isArray(p?.reports) ? p.reports : [],
+        unlockedBadges: Array.isArray(p?.unlockedBadges) ? p.unlockedBadges : [],
+        deletedIds: {
+          sets: Array.isArray(del.sets) ? del.sets : [],
+          exercises: Array.isArray(del.exercises) ? del.exercises : [],
+          history: Array.isArray(del.history) ? del.history : []
+        },
+        sessionRun: { ...EMPTY.sessionRun, ...((p && p.sessionRun) || {}) }
+      };
+    }
+
+    function readLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? normalizeState(JSON.parse(raw)) : structuredClone(EMPTY);
+      } catch {
+        return structuredClone(EMPTY);
+      }
+    }
+
+    let state = readLocalState();
+    let sessionExercises = ['Exercice 1'];
+    let activeExerciseName = 'Exercice 1';
+    const exerciseDrafts = { 'Exercice 1': [{ weight: '', reps: '', rir: '', done: false }, { weight: '', reps: '', rir: '', done: false }, { weight: '', reps: '', rir: '', done: false }] };
+    let badgeFilter = 'all', comfortVal = 'ok', onbSessionsVal = 4, profSessionsVal = state.profile.targetSessions || 4;
+    let weightChart = null, loadChart = null, muscleChart = null;
+    let remaining = state.profile.restSec || 90, timerId = null, sessionClockId = null, toastTimer = null;
+    let activeGuideKey = null, lastRecapText = '', syncDebounce = null;
+    let undoAction = null, undoInterval = null, undoExpiresAt = 0;
+    let calYear = new Date().getFullYear(), calMonth = new Date().getMonth();
+    let parsedImportItems = [];
+    let coachIdx = 0;
+    let badgeQueue = [], badgeBannerTimer = null, badgeBannerShowing = false;
+    let allowCloudPull = false;
+
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); scheduleCloudSync(); }
+    function scheduleCloudSync() { if (!state.auth.connected || !sb || !navigator.onLine) return; clearTimeout(syncDebounce); syncDebounce = setTimeout(() => syncToCloud(false), 1200); }
+
+    function queueBadgeUnlock(badge) { badgeQueue.push(badge); if (!badgeBannerShowing) showNextBadgeUnlock(); }
+    function showNextBadgeUnlock() {
+      if (!badgeQueue.length) { badgeBannerShowing = false; return; }
+      badgeBannerShowing = true;
+      const badge = badgeQueue.shift();
+      const wrap = document.getElementById('badge-unlock-banner'), card = document.getElementById('badge-unlock-card');
+      document.getElementById('badge-unlock-title').textContent = badge.title;
+      document.getElementById('badge-unlock-desc').textContent = badge.desc;
+      wrap.classList.remove('hidden'); card.classList.remove('badge-pop-enter'); void card.offsetWidth; card.classList.add('badge-pop-enter');
+      if (navigator.vibrate) navigator.vibrate([45, 35, 90]);
+      clearTimeout(badgeBannerTimer); badgeBannerTimer = setTimeout(dismissBadgeBanner, 3200);
+    }
+    function dismissBadgeBanner() { clearTimeout(badgeBannerTimer); document.getElementById('badge-unlock-banner').classList.add('hidden'); setTimeout(showNextBadgeUnlock, 180); }
+    document.getElementById('badge-unlock-card').addEventListener('click', dismissBadgeBanner);
+
+    function clearCoachFocus() { document.querySelectorAll('.coach-focus').forEach(el => el.classList.remove('coach-focus')); }
+    function startCoachGuide(force = false) { if (!force && state.guideSeen) return; coachIdx = 0; renderCoachStep(); document.getElementById('coach-overlay').classList.remove('hidden'); }
+    function closeCoachGuide() { clearCoachFocus(); document.getElementById('coach-overlay').classList.add('hidden'); state.guideSeen = true; save(); }
+    function renderCoachStep() {
+      clearCoachFocus();
+      const step = COACH_STEPS[coachIdx];
+      if (!step) return closeCoachGuide();
+      document.getElementById('coach-step-label').textContent = `Étape ${coachIdx + 1} / ${COACH_STEPS.length}`;
+      document.getElementById('coach-title').textContent = step.title;
+      document.getElementById('coach-desc').textContent = step.desc;
+      document.getElementById('coach-prev').disabled = coachIdx === 0;
+      document.getElementById('coach-next').textContent = coachIdx === COACH_STEPS.length - 1 ? 'Terminer' : 'Suivant';
+      const el = step.target.startsWith('nav-') ? document.querySelector(`.nav-btn[data-tab="${step.target.replace('nav-', '')}"]`) : document.getElementById(step.target);
+      if (el) { el.classList.add('coach-focus'); if (!step.target.startsWith('nav-')) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    }
+
+    function mergeByKeyRespectingDeletes(localArr, remoteArr, keyFn, deletedSet) {
+      const map = new Map();
+      (remoteArr || []).forEach(item => { const k = keyFn(item); if (!deletedSet.has(String(item?.id ?? k))) map.set(k, item); });
+      (localArr || []).forEach(item => { const k = keyFn(item); if (!deletedSet.has(String(item?.id ?? k))) map.set(k, item); });
+      return [...map.values()];
+    }
+
+    function mergeStates(localSt, remoteSt) {
+      const r = normalizeState(remoteSt), l = normalizeState(localSt);
+      const delSets = new Set([...l.deletedIds.sets, ...r.deletedIds.sets].map(String));
+      const delEx = new Set([...l.deletedIds.exercises, ...r.deletedIds.exercises].map(String));
+      const delHist = new Set([...l.deletedIds.history, ...r.deletedIds.history].map(String));
+      if (!l.onboarded && r.onboarded) return { ...r, deletedIds: { sets: [...delSets], exercises: [...delEx], history: [...delHist] } };
+      return {
+        ...r, ...l,
+        sessionRun: l.sessionRun?.active ? l.sessionRun : r.sessionRun,
+        profile: { ...r.profile, ...l.profile },
+        sessionLabels: [...new Set([...r.sessionLabels, ...l.sessionLabels])],
+        exerciseLibrary: mergeByKeyRespectingDeletes(l.exerciseLibrary, r.exerciseLibrary, e => String(e.id || `${e.muscle}__${e.name}`.toLowerCase()), delEx),
+        exerciseNotes: { ...r.exerciseNotes, ...l.exerciseNotes },
+        weights: mergeByKey(l.weights, r.weights, w => `${w.label}__${w.kg}`),
+        sessions: mergeByKey(l.sessions, r.sessions, s => `${s.date}__${s.name}`),
+        sets: mergeByKeyRespectingDeletes(l.sets, r.sets, s => String(s.id), delSets),
+        history: mergeByKeyRespectingDeletes(l.history, r.history, h => String(h.id || `${h.date}__${h.session}`), delHist),
+        unlockedBadges: [...new Set([...r.unlockedBadges, ...l.unlockedBadges])],
+        deletedIds: { sets: [...delSets].slice(-500), exercises: [...delEx].slice(-500), history: [...delHist].slice(-200) }
+      };
+    }
+    function mergeByKey(localArr, remoteArr, keyFn) { const map = new Map(); (remoteArr || []).forEach(i => map.set(keyFn(i), i)); (localArr || []).forEach(i => map.set(keyFn(i), i)); return [...map.values()]; }
+
+    async function refreshAuthSession(pullRemote = false) {
+      if (!sb) return;
+      const { data: { session } } = await sb.auth.getSession();
+      if (session?.user) {
+        state.auth = { provider: 'email', email: session.user.email || '', connected: true, lastSyncAt: state.auth.lastSyncAt };
+        if (!state.profile.email && session.user.email) state.profile.email = session.user.email;
+        if (pullRemote && allowCloudPull) await pullFromCloud();
+      } else {
+        state.auth = { provider: null, email: '', connected: false, lastSyncAt: null };
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    async function pullFromCloud() {
+      if (!sb || !navigator.onLine) return;
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session?.user) return;
+      const { data, error } = await sb.from('splitlab_states').select('state, updated_at').eq('user_id', session.user.id).maybeSingle();
+      if (error || !data?.state) return;
+      state = mergeStates(state, data.state);
+      state.auth = { provider: 'email', email: session.user.email || '', connected: true, lastSyncAt: data.updated_at || new Date().toISOString() };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+      toast('Données cloud fusionnées');
+    }
+
+    async function syncToCloud(manual = true) {
+      if (!state.auth.connected || !sb) { if (manual) toast('Connecte-toi d’abord'); return; }
+      if (!navigator.onLine) { if (manual) toast('Hors ligne : sauvegarde locale active'); return; }
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session?.user) { if (manual) toast('Session expirée, reconnecte-toi'); return; }
+      const nowIso = new Date().toISOString();
+      const payload = { ...state, auth: { ...state.auth, lastSyncAt: nowIso } };
+      const { error } = await sb.from('splitlab_states').upsert({ user_id: session.user.id, state: payload, updated_at: nowIso }, { onConflict: 'user_id' });
+      if (error) { if (manual) toast('Erreur synchro : ' + error.message); return; }
+      state.auth.lastSyncAt = nowIso;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAuthUI();
+      if (manual) toast('Synchronisé');
+    }
+
+    function exportCsv() {
+      const rows = ['Seance,Muscle,Equipement,Exercice,PDC,Charge_ou_Lest_kg,Reps,RIR,Ressenti', ...state.sets.map(s => [s.session, s.muscle, `"${s.equip || 'PDC'}"`, `"${s.exercise}"`, s.bodyweight ? 1 : 0, s.weight, s.reps, s.rir, s.comfort || 'ok'].join(','))];
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'splitlab.csv';
+      a.click();
+      toast('CSV exporté');
+    }
+
+    function openAppConfirm(title, message, okLabel = 'Confirmer', showCsv = false) {
+      return new Promise(resolve => {
+        const modal = document.getElementById('confirm-modal'), okBtn = document.getElementById('confirm-ok'), cancelBtn = document.getElementById('confirm-cancel'), csvBtn = document.getElementById('confirm-export-csv');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        okBtn.textContent = okLabel;
+        csvBtn.classList.toggle('hidden', !showCsv);
+        modal.classList.remove('hidden');
+        const cleanup = result => { modal.classList.add('hidden'); okBtn.removeEventListener('click', onOk); cancelBtn.removeEventListener('click', onCancel); csvBtn.removeEventListener('click', onCsv); resolve(result); };
+        const onOk = () => cleanup(true), onCancel = () => cleanup(false), onCsv = () => exportCsv();
+        okBtn.addEventListener('click', onOk); cancelBtn.addEventListener('click', onCancel); csvBtn.addEventListener('click', onCsv);
+      });
+    }
+
+    async function confirmDestructiveAction(actionLabel, okLabel = 'Confirmer') {
+      const hasSets = state.sets.length > 0;
+      if (!state.auth.connected || !sb) return openAppConfirm('Attention : aucune sauvegarde cloud', `${actionLabel} supprimera définitivement tes données locales. Continuer ?`, okLabel, hasSets);
+      await syncToCloud(false);
+      return openAppConfirm('Sauvegarde cloud vérifiée', `Confirmer : ${actionLabel} ?`, okLabel, hasSets);
+    }
+
+    function renderAuthUI() {
+      const status = document.getElementById('account-status-text'), badge = document.getElementById('account-provider-badge');
+      const outBox = document.getElementById('account-signed-out'), inBox = document.getElementById('account-signed-in'), syncLbl = document.getElementById('last-sync-label');
+      if (state.auth.connected) {
+        badge.textContent = 'E-mail'; status.textContent = state.auth.email || 'Compte connecté'; outBox.classList.add('hidden'); inBox.classList.remove('hidden');
+        syncLbl.textContent = `Dernière synchro : ${state.auth.lastSyncAt ? new Date(state.auth.lastSyncAt).toLocaleTimeString('fr-FR') : '—'}`;
+      } else {
+        badge.textContent = 'Local'; status.textContent = 'Non connecté (appareil uniquement)'; outBox.classList.remove('hidden'); inBox.classList.add('hidden');
+      }
+    }
+
+    function openStreakCalendar() { const now = new Date(); calYear = now.getFullYear(); calMonth = now.getMonth(); renderStreakCalendar(); document.getElementById('streak-calendar-modal').classList.remove('hidden'); }
+    function renderStreakCalendar() {
+      const sessionDates = new Set(state.sessions.map(s => s.date)), firstDay = new Date(calYear, calMonth, 1), daysInMonth = new Date(calYear, calMonth + 1, 0).getDate(), startOffset = (firstDay.getDay() + 6) % 7;
+      document.getElementById('cal-month-label').textContent = firstDay.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase());
+      const grid = document.getElementById('cal-days-grid'); grid.innerHTML = '';
+      for (let i = 0; i < startOffset; i++) grid.innerHTML += '<div class="h-9"></div>';
+      let monthHits = 0; const todayIso = toLocalIsoDate();
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, hit = sessionDates.has(iso); if (hit) monthHits++;
+        grid.innerHTML += `<div class="h-9 rounded-lg border flex items-center justify-center text-xs font-mono-num ${hit ? 'badge-unlocked font-semibold' : ''}" style="border-color:${iso === todayIso ? 'var(--accent)' : 'var(--border-soft)'};background:var(--stage);color:${hit ? 'var(--text)' : 'var(--muted)'}">${d}</div>`;
+      }
+      document.getElementById('cal-month-summary').textContent = `${monthHits} jour${monthHits > 1 ? 's' : ''} validé${monthHits > 1 ? 's' : ''} ce mois`;
+    }
+
+    function guessMuscleAndEquip(line) {
+      const t = line.toLowerCase();
+      let muscle = 'Bras', equip = 'Barre EZ', bodyweight = false;
+      if (/pect|développé|bench|incliné|couché|dips|écarté|pec/.test(t)) muscle = 'Pectoraux';
+      else if (/dos|row|tirage|traction|muscle.?up|t-bar|t.bar|lat/.test(t)) muscle = 'Dos';
+      else if (/épaule|delto|élévation|ohp|militaire|oiseau/.test(t)) muscle = 'Épaules';
+      else if (/quad|squat|presse|leg ext|fente/.test(t)) muscle = 'Quadriceps';
+      else if (/ischio|leg curl|rdl|soulevé|hip thrust|fess/.test(t)) muscle = 'Ischios';
+      else if (/mollet|calf/.test(t)) muscle = 'Mollets';
+      else if (/avant.?bras|poignet|farmer|suspension/.test(t)) muscle = 'Avant-bras';
+      if (/smith/.test(t)) equip = 'Smith'; else if (/haltère|db|dumbbell/.test(t)) equip = 'Haltères'; else if (/poulie|cable|câble/.test(t)) equip = 'Poulie'; else if (/traction|muscle.?up|barre fixe/.test(t)) equip = 'Barre fixe'; else if (/dips/.test(t)) equip = 'Barres parallèles'; else if (/machine|presse|curl assis|extension/.test(t)) equip = 'Machine';
+      if (/pdc|poids du corps|traction|dips|pompe|muscle.?up/.test(t)) bodyweight = true;
+      return { muscle, equip, bodyweight };
+    }
+    function parseExercisesRawFull(raw) { return String(raw || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(line => ({ name: line, ...guessMuscleAndEquip(line), selected: true })); }
+    function renderImportPreview() {
+      const list = document.getElementById('import-preview-list'), countEl = document.getElementById('import-preview-count'), applyBtn = document.getElementById('btn-apply-import');
+      countEl.textContent = String(parsedImportItems.length);
+      if (!parsedImportItems.length) { list.innerHTML = '<div class="text-xs" style="color:var(--subtle)">Aucune ligne chargée pour l’instant.</div>'; applyBtn.classList.add('hidden'); return; }
+      applyBtn.classList.remove('hidden');
+      list.innerHTML = parsedImportItems.map((item, idx) => `<div class="p-2.5 rounded-xl border space-y-2" style="background:var(--stage);border-color:var(--border-soft)"><div class="flex items-center gap-2"><input type="checkbox" ${item.selected ? 'checked' : ''} onchange="toggleImportItem(${idx},this.checked)" class="w-4 h-4 shrink-0" style="accent-color:var(--accent)" /><input type="text" value="${escAttr(item.name)}" oninput="renameImportItem(${idx},this.value)" class="field flex-1 px-2.5 py-1.5 text-xs font-medium" /></div><div class="flex items-center justify-between gap-2 pl-6"><span class="text-[10px]" style="color:var(--muted)">${escAttr(item.equip)}${item.bodyweight ? ' · PDC' : ''}</span><select onchange="changeImportMuscle(${idx},this.value)" class="field px-2 py-1 text-[10px]">${MUSCLES.map(m => `<option value="${m}" ${m === item.muscle ? 'selected' : ''}>${m}</option>`).join('')}</select></div></div>`).join('');
+    }
+    function toggleImportItem(idx, checked) { if (parsedImportItems[idx]) parsedImportItems[idx].selected = !!checked; }
+    function renameImportItem(idx, val) { if (parsedImportItems[idx]) parsedImportItems[idx].name = val; }
+    function changeImportMuscle(idx, muscle) { if (parsedImportItems[idx]) { parsedImportItems[idx].muscle = muscle; renderImportPreview(); } }
+
+    function exerciseKey(name, equip) { return `${(name || '').trim().toLowerCase()}__${(equip || '').trim().toLowerCase()}`; }
+    function ensureDraftFor(name) {
+      if (!exerciseDrafts[name]) {
+        const last = [...state.sets].reverse().find(s => s.exercise.toLowerCase() === name.toLowerCase());
+        const base = last ? { weight: last.weight, reps: last.reps, rir: last.rir, done: false } : { weight: '', reps: '', rir: '', done: false };
+        exerciseDrafts[name] = [structuredClone(base), structuredClone(base), structuredClone(base)];
+      }
+      if (!sessionExercises.includes(name)) sessionExercises.push(name);
+    }
+    function switchToExercise(name, presetMeta = null) { const clean = (name || '').trim(); if (!clean) return; activeExerciseName = clean; ensureDraftFor(clean); document.getElementById('inp-exercise').value = clean; const lib = presetMeta || state.exerciseLibrary.find(e => e.name.toLowerCase() === clean.toLowerCase()); if (lib) { if (lib.muscle) document.getElementById('inp-muscle').value = lib.muscle; if (lib.equip) document.getElementById('inp-equip').value = lib.equip; document.getElementById('inp-bw').checked = !!lib.bodyweight; } syncBWVisual(); updatePrevHint(); renderSessionExPills(); renderDraftRows(); }
+    function renderSessionExPills() { const wrap = document.getElementById('session-ex-pills'); wrap.innerHTML = ''; sessionExercises.forEach(name => { const btn = document.createElement('button'); btn.type = 'button'; btn.className = `ex-chip ${name === activeExerciseName ? 'pill-active btn-ghost' : 'btn-ghost'}`; btn.textContent = name; btn.addEventListener('click', () => switchToExercise(name)); wrap.appendChild(btn); }); }
+    function formatClock(sec) { const s = Math.max(0, Math.floor(sec)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60; return h > 0 ? `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}` : `${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`; }
+    function currentSessionElapsedSec() { return (state.sessionRun.active && state.sessionRun.startedAt) ? Math.max(0, Math.floor((Date.now() - state.sessionRun.startedAt) / 1000)) : Number(state.sessionRun.elapsedSec || 0); }
+    function syncSessionClockUI() { const el = document.getElementById('session-clock'), st = document.getElementById('session-clock-state'), btn = document.getElementById('btn-start-session'); if (!el) return; el.textContent = formatClock(currentSessionElapsedSec()); if (state.sessionRun.active) { st.textContent = 'En cours'; btn.textContent = 'Actif'; btn.disabled = true; } else { st.textContent = state.sessionRun.finished ? 'Terminée' : 'Prêt'; btn.textContent = 'Démarrer'; btn.disabled = false; } }
+    function startSessionClock(silent = false) { if (state.sessionRun.active) return; state.sessionRun.active = true; state.sessionRun.finished = false; state.sessionRun.startedAt = Date.now() - (Number(state.sessionRun.elapsedSec || 0) * 1000); save(); clearInterval(sessionClockId); sessionClockId = setInterval(() => { state.sessionRun.elapsedSec = currentSessionElapsedSec(); syncSessionClockUI(); }, 1000); syncSessionClockUI(); renderRecap(false); if (!silent) toast('Chrono séance démarré'); }
+    function startRestTimer() {
+      clearInterval(timerId);
+      if (remaining <= 0) remaining = state.profile.restSec || 90;
+      document.getElementById('timer-status').textContent = 'En cours';
+      drawTimer();
+      timerId = setInterval(() => { remaining--; drawTimer(); if (remaining <= 0) { clearInterval(timerId); timerId = null; document.getElementById('timer-status').textContent = 'Terminé'; if (state.profile.notifTimer && navigator.vibrate) navigator.vibrate([120, 60, 120]); } }, 1000);
+    }
+    function finishSession() {
+      const elapsed = currentSessionElapsedSec(), curSession = document.getElementById('inp-session').value || 'Séance', sets = state.sets;
+      const vol = sets.reduce((a, s) => a + effectiveLoad(s.weight, s.bodyweight) * Number(s.reps || 0), 0), alerts = sets.filter(s => s.comfort && s.comfort !== 'ok').length;
+      const muscles = [...new Set(sets.map(s => s.muscle))], exercises = [...new Set(sets.map(s => s.exercise))];
+      state.sessionRun = { active: false, finished: true, startedAt: null, elapsedSec: elapsed, lastRecap: { session: curSession, date: new Date().toLocaleDateString('fr-FR'), durationSec: elapsed, volume: Math.round(vol), setsCount: sets.length, alerts, muscles, exercises, alertLines: sets.filter(s => s.comfort && s.comfort !== 'ok').map(s => `${s.exercise} (${comfortLabel(s.comfort)})`) } };
+      clearInterval(sessionClockId); sessionClockId = null; save(); syncSessionClockUI(); renderRecap(true);
+    }
+
+    function renderDraftRows() {
+      ensureDraftFor(activeExerciseName);
+      const rows = exerciseDrafts[activeExerciseName];
+      const canRemove = rows.length > 1;
+      document.getElementById('draft-rows').innerHTML = rows.map((row, idx) => {
+        const wVal = row.weight === '' || row.weight == null ? '' : row.weight;
+        const rVal = row.reps === '' || row.reps == null ? '' : row.reps;
+        const iVal = row.rir === '' || row.rir == null ? '' : row.rir;
+        return `<div class="set-row ${row.done ? 'done' : ''} px-1 py-1.5 grid grid-cols-[30px_1fr_1fr_46px_34px_36px_34px] gap-1 items-center">
+          <div class="text-center text-xs font-mono-num font-semibold" style="color:var(--muted)">${idx + 1}</div>
+          <input type="number" step="0.5" min="0" inputmode="decimal" value="${escAttr(wVal)}" placeholder="kg" onfocus="this.select()" oninput="updateDraftRow(${idx},'weight',this.value)" class="cell-box w-full py-1.5 text-xs text-center font-mono-num font-medium" />
+          <input type="number" min="1" max="60" inputmode="numeric" value="${escAttr(rVal)}" placeholder="reps" onfocus="this.select()" oninput="updateDraftRow(${idx},'reps',this.value)" class="cell-box w-full py-1.5 text-xs text-center font-mono-num font-medium" />
+          <input type="number" min="0" max="6" inputmode="numeric" value="${escAttr(iVal)}" placeholder="RIR" onfocus="this.select()" oninput="updateDraftRow(${idx},'rir',this.value)" class="cell-box w-full py-1.5 text-xs text-center font-mono-num font-medium" />
+          <button type="button" onclick="toggleDraftCheck(${idx})" class="cell-box h-8 flex items-center justify-center text-xs font-bold" style="${row.done ? 'background:var(--accent);color:#090a0d;border-color:var(--accent)' : ''}">✓</button>
+          <button type="button" onclick="duplicateDraftRow(${idx})" class="cell-box h-8 flex items-center justify-center text-[10px] font-semibold" title="Dupliquer la série">Dup</button>
+          <button type="button" onclick="removeDraftRow(${idx})" ${canRemove ? '' : 'disabled'} class="cell-box h-8 flex items-center justify-center text-xs ${canRemove ? 'hover:text-red-400' : 'opacity-35'}" title="Supprimer la série">✕</button>
+        </div>`;
+      }).join('');
+    }
+    function duplicateDraftRow(idx) { const rows = exerciseDrafts[activeExerciseName]; if (!rows?.[idx]) return; rows.splice(idx + 1, 0, { weight: rows[idx].weight, reps: rows[idx].reps, rir: rows[idx].rir, done: false }); renderDraftRows(); }
+    function removeDraftRow(idx) { const rows = exerciseDrafts[activeExerciseName]; if (!rows || rows.length <= 1 || !rows[idx]) return; rows.splice(idx, 1); renderDraftRows(); }
+    function updateDraftRow(idx, field, val) {
+      const rows = exerciseDrafts[activeExerciseName];
+      if (!rows?.[idx]) return;
+      rows[idx][field] = val === '' ? '' : Math.max(0, Number(val || 0));
+    }
+    function toggleDraftCheck(idx) {
+      const rows = exerciseDrafts[activeExerciseName], row = rows?.[idx];
+      if (!row) return;
+      if (row.done) {
+        row.done = false;
+        const rowEl = document.getElementById('draft-rows')?.children[idx];
+        rowEl?.classList.remove('done');
+        renderDraftRows();
+        return;
+      }
+      if (!state.sessionRun.active) startSessionClock(true);
+      const ex = (document.getElementById('inp-exercise').value || activeExerciseName).trim();
+      if (!ex) return toast('Choisis un exercice');
+      activeExerciseName = ex; ensureDraftFor(ex);
+      const wNum = Number(row.weight || 0), rNum = Number(row.reps || 0), iNum = Number(row.rir || 0);
+      if (rNum <= 0) return toast('Entre un nombre de reps');
+      const muscle = document.getElementById('inp-muscle').value, equip = document.getElementById('inp-equip').value, session = document.getElementById('inp-session').value, isBW = document.getElementById('inp-bw').checked;
+      const dayIdx = (new Date().getDay() + 6) % 7, date = toLocalIsoDate();
+      const prevBest = state.sets.filter(s => s.exercise.toLowerCase() === ex.toLowerCase()).reduce((max, s) => Math.max(max, effectiveLoad(s.weight, s.bodyweight)), 0);
+      const curEff = effectiveLoad(wNum, isBW);
+      const isPR = prevBest > 0 && curEff > prevBest;
+      state.prStreak = isPR ? (state.prStreak || 0) + 1 : 0;
+      row.done = true;
+      const setId = makeId(); row.lastSetId = setId;
+      state.sets.push({ id: setId, session, muscle, equip, exercise: ex, bodyweight: isBW, weight: wNum, reps: rNum, rir: iNum, comfort: comfortVal });
+      if (!state.sessions.some(h => h.date === date && h.name === session)) state.sessions.push({ date, dayIdx, name: session });
+      save(); renderAll();
+      if (state.autoRest) startRestTimer();
+      document.getElementById('adjust-hint').textContent = autoAdjustText(iNum, comfortVal);
+      if (isPR && state.profile.notifPR) { if (navigator.vibrate) navigator.vibrate([80, 40, 140]); toast('Nouvelle charge max loguée'); }
+      else toast(`Série ${idx + 1} validée`);
+    }
+
+    function openQuickExModal() { document.getElementById('qex-muscle').value = document.getElementById('inp-muscle').value; document.getElementById('qex-equip').value = document.getElementById('inp-equip').value; document.getElementById('qex-name').value = ''; const wrap = document.getElementById('qex-suggestions'); wrap.innerHTML = ''; if (!state.exerciseLibrary.length) { wrap.innerHTML = '<span class="text-[11px]" style="color:var(--muted)">Tape un nom d’exercice ci-dessus.</span>'; } else { state.exerciseLibrary.forEach(e => { const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'ex-chip btn-ghost'; btn.textContent = e.name; btn.addEventListener('click', () => pickQuickEx(e.name, e.muscle, e.equip || 'Barre EZ', !!e.bodyweight)); wrap.appendChild(btn); }); } document.getElementById('quick-ex-modal').classList.remove('hidden'); document.getElementById('qex-name').focus(); }
+    function pickQuickEx(name, muscle, equip, bw) { document.getElementById('quick-ex-modal').classList.add('hidden'); switchToExercise(name, { muscle, equip, bodyweight: bw }); }
+    function showUndo(label, revertFn) { clearInterval(undoInterval); undoAction = revertFn; undoExpiresAt = Date.now() + 5000; document.getElementById('undo-label').textContent = label; document.getElementById('undo-bar').classList.remove('hidden'); const tick = () => { const sec = Math.max(0, Math.ceil((undoExpiresAt - Date.now()) / 1000)); document.getElementById('undo-timer').textContent = `${sec}s`; if (sec <= 0) hideUndo(); }; tick(); undoInterval = setInterval(tick, 200); }
+    function hideUndo() { clearInterval(undoInterval); undoInterval = null; undoAction = null; document.getElementById('undo-bar').classList.add('hidden'); }
+    document.getElementById('undo-btn').addEventListener('click', () => { if (!undoAction) return; const fn = undoAction; hideUndo(); fn(); toast('Action annulée'); });
+    function resolvedTheme() { return state.theme === 'system' ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : state.theme; }
+    function destroyCharts() { [weightChart, loadChart, muscleChart].forEach(c => c && c.destroy()); weightChart = loadChart = muscleChart = null; }
+    function applyTheme() { const mode = resolvedTheme(); document.documentElement.dataset.theme = mode; document.querySelector('meta[name="theme-color"]').setAttribute('content', mode === 'light' ? '#f3f4f6' : '#090a0d'); document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('pill-active', b.dataset.themeChoice === state.theme)); destroyCharts(); if (state.onboarded) renderProgress(); }
+    window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (state.theme === 'system') applyTheme(); });
+    window.addEventListener('online', () => { renderAuthUI(); syncToCloud(false); });
+    window.addEventListener('offline', () => renderAuthUI());
+    function getBodyweight() { return Number(state.weights[state.weights.length - 1]?.kg ?? state.profile.startWeight ?? 0); }
+    function effectiveLoad(weight, isBW) { return isBW ? getBodyweight() + Number(weight || 0) : Number(weight || 0); }
+    function autoAdjustText(rir, comfort) { if (comfort === 'douleur') return 'Douleur signalée → stoppe ou réduis fortement la charge.'; if (comfort === 'gene') return 'Gêne légère → garde la charge et vérifie l’angle.'; if (rir >= 3) return 'Marge élevée (RIR ≥ 3) → tente +1–2 reps ou +charge.'; if (rir === 0) return 'RIR 0 → garde la charge et récupère bien.'; return 'Zone productive (RIR 1–2) → conserve ou progresse finement.'; }
+    function comfortLabel(c) { return c === 'douleur' ? 'Douleur' : c === 'gene' ? 'Gêne' : 'OK'; }
+    function exerciseSteps4(name, equip) { const n = (name || '').toLowerCase(); if (/muscle.?up/.test(n)) return ['Suspension ferme, gainage léger.', 'Tirage haut explosif.', 'Bascule du buste au-dessus de la barre.', 'Verrouillage puis redescente contrôlée.']; if (/barre ez|curl/.test(n)) return ['Saisis la barre EZ dans les courbes naturelles.', 'Coudes près des côtes.', 'Monte en contrôlant.', 'Freine la descente sans élan.']; return [`Installe-toi sur ${equip}.`, 'Gainage et épaules fixes.', 'Amplitude propre.', 'Retour contrôlé.']; }
+    function exerciseTips(name, equip) { if (/barre ez/.test((equip || '').toLowerCase())) return ['La prise coudée soulage les poignets.', 'Garde le poignet neutre.']; return ['Régularité du tempo avant la charge.', 'Stoppe si la trajectoire se dégrade.']; }
+    function persistGuideNote(showToastMsg = false) { if (!activeGuideKey) return; const val = document.getElementById('guide-note').value.trim(); if (val) state.exerciseNotes[activeGuideKey] = val; else delete state.exerciseNotes[activeGuideKey]; save(); document.getElementById('guide-note-status').textContent = val ? 'Auto-sauvegardée' : 'Vide'; renderLibrary(); if (showToastMsg) toast('Note sauvegardée'); }
+    function openGuide(exObj) { const name = exObj?.name || activeExerciseName || 'Exercice', muscle = exObj?.muscle || document.getElementById('inp-muscle').value, equip = exObj?.equip || document.getElementById('inp-equip').value; activeGuideKey = exerciseKey(name, equip); document.getElementById('guide-title').textContent = name; document.getElementById('guide-meta').textContent = `${muscle} · ${equip}`; document.getElementById('guide-steps').innerHTML = exerciseSteps4(name, equip).slice(0, 4).map(s => `<li>${escAttr(s)}</li>`).join(''); document.getElementById('guide-tips').innerHTML = exerciseTips(name, equip).slice(0, 2).map(t => `<li>${escAttr(t)}</li>`).join(''); const savedNote = state.exerciseNotes[activeGuideKey] || ''; document.getElementById('guide-note').value = savedNote; document.getElementById('guide-note-status').textContent = savedNote ? 'Enregistrée' : 'Vide'; document.getElementById('guide-yt-search').href = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} ${equip} technique`)}`; document.getElementById('guide-modal').classList.remove('hidden'); }
+    document.getElementById('guide-note').addEventListener('blur', () => persistGuideNote(false));
+    document.getElementById('guide-note-save').addEventListener('click', () => persistGuideNote(true));
+    document.getElementById('guide-close').addEventListener('click', () => { persistGuideNote(false); activeGuideKey = null; document.getElementById('guide-modal').classList.add('hidden'); });
+    function renderRecap(openOverlay = false) { const overlay = document.getElementById('recap-overlay'), reopenBtn = document.getElementById('btn-reopen-recap'), r = state.sessionRun?.lastRecap; if (!state.sessionRun?.finished || !r) { overlay.classList.add('hidden'); reopenBtn.classList.add('hidden'); lastRecapText = ''; return; } reopenBtn.classList.remove('hidden'); document.getElementById('recap-date').textContent = `${r.date} · ${r.session}`; document.getElementById('recap-title').textContent = r.setsCount > 0 ? 'Séance bouclée' : 'Session clôturée'; document.getElementById('recap-headline').textContent = r.alerts === 0 ? 'Zéro gêne signalée. Construit pour durer.' : 'Séance validée avec vigilance articulaire.'; document.getElementById('recap-duration').textContent = formatClock(r.durationSec); document.getElementById('recap-vol').textContent = `${r.volume.toLocaleString('fr-FR')} kg`; document.getElementById('recap-sets').textContent = `${r.setsCount}`; document.getElementById('recap-alerts').textContent = `${r.alerts} alerte${r.alerts > 1 ? 's' : ''}`; document.getElementById('recap-muscles').textContent = r.muscles?.length ? r.muscles.join(' · ') : 'Aucun muscle'; document.getElementById('recap-details').textContent = (r.exercises?.length ? `Exercices : ${r.exercises.join(', ')}. ` : '') + (r.alertLines?.length ? `Vigilance : ${r.alertLines.join(', ')}.` : ''); lastRecapText = `Bilan SplitLab — ${r.session} (${r.date})\nDurée : ${formatClock(r.durationSec)} | Volume : ${r.volume} kg | Séries : ${r.setsCount}`; if (openOverlay) overlay.classList.remove('hidden'); }
+    document.getElementById('btn-close-recap').addEventListener('click', () => document.getElementById('recap-overlay').classList.add('hidden'));
+    document.getElementById('btn-reopen-recap').addEventListener('click', () => renderRecap(true));
+    document.getElementById('btn-copy-recap').addEventListener('click', async () => { if (!lastRecapText) return toast('Rien à copier'); try { await navigator.clipboard?.writeText(lastRecapText); } catch {} toast('Bilan copié'); });
+    document.getElementById('btn-new-session').addEventListener('click', () => {
+      if (state.sets.length > 0) {
+        const recap = state.sessionRun?.lastRecap;
+        state.history.unshift({ id: makeId(), date: recap?.date || new Date().toLocaleDateString('fr-FR'), session: recap?.session || document.getElementById('inp-session').value, durationSec: recap?.durationSec || currentSessionElapsedSec(), volume: recap?.volume || Math.round(state.sets.reduce((a, s) => a + effectiveLoad(s.weight, s.bodyweight) * s.reps, 0)), setsCount: state.sets.length, exercises: [...new Set(state.sets.map(s => s.exercise))] });
+        state.history = state.history.slice(0, 60);
+      }
+      state.sets = []; sessionExercises = ['Exercice 1']; activeExerciseName = 'Exercice 1'; Object.keys(exerciseDrafts).forEach(k => delete exerciseDrafts[k]); ensureDraftFor('Exercice 1'); state.sessionRun = { active: false, finished: false, startedAt: null, elapsedSec: 0, lastRecap: null }; save(); syncSessionClockUI(); renderAll(); toast('Séance archivée');
+    });
+    function renderReports() { document.getElementById('report-history').innerHTML = [...state.reports].reverse().slice(0, 5).map(r => `<div class="px-2.5 py-1.5 rounded-lg text-[11px] border" style="background:var(--stage);border-color:var(--border-soft)"><strong>${escAttr(r.type)}</strong> · ${escAttr(r.desc)}</div>`).join(''); }
+    function toast(msg) { const el = document.getElementById('toast-badge'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), 2400); }
+    function nextTierAbove(current, baseSteps, stepIncrement) { const tiers = [...baseSteps]; while (tiers[tiers.length - 1] <= current) tiers.push(tiers[tiers.length - 1] + stepIncrement); return tiers; }
+
+    function generateBadges() {
+      const mondayIso = getCurrentWeekMondayIso();
+      const weekSessions = state.sessions.filter(s => s.date >= mondayIso);
+      const daysSet = new Set(weekSessions.map(s => s.dayIdx)), maxLoad = state.sets.reduce((m, s) => Math.max(m, effectiveLoad(s.weight, s.bodyweight)), 0), distinctMuscles = new Set(state.sets.map(s => s.muscle)).size;
+      const list = [
+        { id: 'week_goal', title: 'Semaine validée', desc: 'Objectif hebdo atteint', ok: daysSet.size >= (state.profile.targetSessions || 4) },
+        { id: 'balanced_5', title: 'Équilibriste', desc: '5 groupes travaillés', ok: distinctMuscles >= 5 },
+        { id: 'rir_zero', title: 'À l’échec', desc: '1 série à RIR 0', ok: state.sets.some(s => s.rir === 0) },
+        { id: 'bw_master', title: 'Calisthenics', desc: '1 série PDC loguée', ok: state.sets.some(s => s.bodyweight) },
+        { id: 'forearms', title: 'Poigne solide', desc: 'Avant-bras travaillés', ok: state.sets.some(s => s.muscle === 'Avant-bras') }
+      ];
+      const sessTiers = nextTierAbove(state.sessions.length, [1, 3, 5, 10, 15, 25, 40, 60, 100], 50);
+      const nextSess = sessTiers.find(t => state.sessions.length < t) ?? sessTiers[sessTiers.length - 1];
+      sessTiers.filter(t => state.sessions.length >= t || t === nextSess).forEach(t => list.push({ id: `sess_${t}`, title: `${t} séance${t > 1 ? 's' : ''}`, desc: `${state.sessions.length} / ${t}`, ok: state.sessions.length >= t }));
+      const setTiers = nextTierAbove(state.sets.length, [1, 25, 50, 100, 250, 500], 250);
+      const nextSet = setTiers.find(t => state.sets.length < t) ?? setTiers[setTiers.length - 1];
+      setTiers.filter(t => state.sets.length >= t || t === nextSet).forEach(t => list.push({ id: `sets_${t}`, title: `${t} série${t > 1 ? 's' : ''}`, desc: `${state.sets.length} / ${t}`, ok: state.sets.length >= t }));
+      const loadTiers = nextTierAbove(maxLoad, [40, 60, 80, 100, 120, 140, 160, 200], 25);
+      const nextLoad = loadTiers.find(t => maxLoad < t) ?? loadTiers[loadTiers.length - 1];
+      loadTiers.filter(t => maxLoad >= t || t === nextLoad).forEach(t => list.push({ id: `load_${t}`, title: `Charge ${t} kg`, desc: `Max ${maxLoad.toFixed(0)} kg`, ok: maxLoad >= t }));
+
+      let newlyUnlocked = false;
+      list.forEach(d => { if (d.ok && !state.unlockedBadges.includes(d.id)) { state.unlockedBadges.push(d.id); newlyUnlocked = true; queueBadgeUnlock(d); } });
+      if (newlyUnlocked) save();
+      return list;
+    }
+
+    function syncSessionSelect() { const sel = document.getElementById('inp-session'), prev = sel.value; sel.innerHTML = state.sessionLabels.map(l => `<option value="${escAttr(l)}">${escAttr(l)}</option>`).join(''); if (state.sessionLabels.includes(prev)) sel.value = prev; }
+    function syncBWVisual() { document.getElementById('lbl-weight').textContent = document.getElementById('inp-bw').checked ? 'Lest' : 'kg'; }
+    function updatePrevHint() { const prev = [...state.sets].reverse().find(s => s.exercise.toLowerCase() === activeExerciseName.toLowerCase()); document.getElementById('prev-hint').textContent = prev ? `${prev.bodyweight ? `PDC${prev.weight > 0 ? '+' + prev.weight : ''}` : prev.weight + ' kg'} × ${prev.reps}` : '—'; }
+    function renderLibrary() {
+      document.getElementById('lib-count').textContent = state.exerciseLibrary.length;
+      const el = document.getElementById('lib-list'); el.innerHTML = '';
+      if (!state.exerciseLibrary.length) { el.innerHTML = '<div class="text-xs py-1" style="color:var(--subtle)">Aucun exercice.</div>'; return; }
+      MUSCLES.forEach(m => {
+        const items = state.exerciseLibrary.filter(e => e.muscle === m);
+        if (!items.length) return;
+        const group = document.createElement('div'); group.className = 'space-y-1.5';
+        group.innerHTML = `<div class="text-[10px] uppercase tracking-widest" style="color:var(--subtle)">${m}</div>`;
+        items.forEach(e => {
+          const row = document.createElement('div'); row.className = 'px-3 py-2 rounded-xl border flex items-center justify-between gap-2'; row.style.cssText = 'background:var(--stage);border-color:var(--border-soft)';
+          row.innerHTML = `<div class="min-w-0"><div class="text-sm truncate">${escAttr(e.name)}</div><div class="text-[10px]" style="color:var(--muted)">${escAttr(e.equip || 'PDC')}${e.bodyweight ? ' · PDC' : ''}</div></div><div class="flex items-center gap-1.5 shrink-0"></div>`;
+          const actions = row.lastElementChild;
+          const guideBtn = document.createElement('button'); guideBtn.type = 'button'; guideBtn.className = 'btn-ghost px-2 py-1 text-[10px]'; guideBtn.style.color = 'var(--accent)'; guideBtn.textContent = 'Fiche'; guideBtn.addEventListener('click', () => openGuide(e));
+          const delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.className = 'text-xs hover:text-red-400 px-1.5 py-0.5'; delBtn.style.color = 'var(--subtle)'; delBtn.textContent = '✕'; delBtn.addEventListener('click', () => delLibEx(e.id));
+          actions.append(guideBtn, delBtn); group.appendChild(row);
+        });
+        el.appendChild(group);
+      });
+    }
+    function renderBadges() {
+      const all = generateBadges();
+      document.getElementById('badges-count').textContent = `${all.filter(d => d.ok).length} débloqués`;
+      const visible = badgeFilter === 'ok' ? all.filter(d => d.ok) : all;
+      document.getElementById('badges-grid').innerHTML = visible.map(d => `<div class="p-3 rounded-xl border ${d.ok ? 'badge-unlocked' : 'opacity-55'}" style="border-color:var(--border-soft);background:var(--stage)"><div class="text-xs font-semibold truncate">${d.title}</div><div class="text-[11px] mt-0.5" style="color:var(--muted)">${d.desc}</div></div>`).join('');
+    }
+
+    function renderAll() {
+      document.getElementById('onboarding').classList.toggle('hidden', !!state.onboarded);
+      document.getElementById('inp-auto-rest').checked = !!state.autoRest;
+      const mondayIso = getCurrentWeekMondayIso();
+      const weekSessions = state.sessions.filter(s => s.date >= mondayIso);
+      const daysSet = new Set(weekSessions.map(s => s.dayIdx));
+      document.getElementById('streak-total').textContent = `${state.sessions.length} séances`;
+      document.getElementById('streak-week').textContent = `${daysSet.size} / ${state.profile.targetSessions}`;
+      document.getElementById('week-flames').innerHTML = DAYS.map((d, i) => { const on = daysSet.has(i); return `<div class="py-1.5 rounded-lg border ${on ? 'badge-unlocked' : ''}" style="border-color:var(--border-soft);background:var(--stage);display:flex;align-items:center;justify-content:center;gap:3px"><span class="w-1.5 h-1.5 rounded-full" style="background:${on ? 'var(--accent)' : 'var(--subtle)'}"></span><span class="text-[10px] font-medium">${d}</span></div>`; }).join('');
+      syncSessionSelect(); document.getElementById('inp-exercise').value = activeExerciseName; syncBWVisual(); updatePrevHint(); renderSessionExPills(); renderDraftRows(); renderLibrary(); syncSessionClockUI(); renderAuthUI();
+      document.getElementById('sets-count').textContent = state.sets.length;
+      document.getElementById('sets-list').innerHTML = [...state.sets].reverse().map(s => { const chargeTxt = s.bodyweight ? `PDC${s.weight > 0 ? '+' + s.weight : ''}` : `${s.weight} kg`; return `<div class="card px-3.5 py-2 flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-xs font-medium truncate">${escAttr(s.exercise)}</div><div class="text-[10px] font-mono-num" style="color:var(--muted)">${escAttr(s.equip || 'PDC')} · ${chargeTxt} × ${s.reps} · RIR ${s.rir}</div></div><button type="button" onclick="delSet('${s.id}')" class="text-xs hover:text-red-400 px-1.5 py-1" style="color:var(--subtle)">✕</button></div>`; }).join('') || '<div class="text-xs px-1 py-1" style="color:var(--subtle)">Coche ✓ sur une ligne pour valider</div>';
+      document.getElementById('history-count').textContent = state.history.length;
+      document.getElementById('history-list').innerHTML = state.history.slice(0, 6).map(h => `<div class="px-3 py-2 rounded-xl border flex items-center justify-between gap-2" style="background:var(--stage);border-color:var(--border-soft)"><div class="min-w-0"><div class="text-xs font-medium truncate">${escAttr(h.session)} · ${escAttr(h.date)}</div><div class="text-[10px] font-mono-num" style="color:var(--muted)">${formatClock(h.durationSec || 0)} · ${h.volume || 0} kg · ${h.setsCount || 0} séries</div></div></div>`).join('') || '<div class="text-xs py-1" style="color:var(--subtle)">Aucune séance archivée</div>';
+      renderRecap(false);
+
+      const prMap = {};
+      state.sets.forEach(s => {
+        const k = s.exercise.trim();
+        const eff = effectiveLoad(s.weight, s.bodyweight);
+        if (!prMap[k] || eff > effectiveLoad(prMap[k].weight, prMap[k].bodyweight)) prMap[k] = s;
+      });
+      const prs = Object.values(prMap);
+      document.getElementById('pr-count').textContent = prs.length;
+      document.getElementById('pr-list').innerHTML = prs.map(p => {
+        const chargeTxt = p.bodyweight ? `PDC${p.weight > 0 ? '+' + p.weight : ''}` : `${p.weight} kg`;
+        return `<div class="px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-2" style="background:var(--stage);border-color:var(--border-soft)"><div class="min-w-0"><div class="text-sm font-medium truncate">${escAttr(p.exercise)}</div><div class="text-[11px] font-mono-num" style="color:var(--muted)">${escAttr(p.muscle)} · RIR ${p.rir}</div></div><div class="text-right shrink-0"><div class="text-sm font-mono-num font-semibold">${chargeTxt} × ${p.reps}</div><div class="text-[10px]" style="color:var(--subtle)">Charge max</div></div></div>`;
+      }).join('') || '<div class="text-xs py-2" style="color:var(--subtle)">Aucun record</div>';
+
+      const name = state.profile.name || 'Athlète', avatarEl = document.getElementById('prof-avatar');
+      if (state.profile.avatar) { avatarEl.innerHTML = `<img src="${state.profile.avatar}" alt="Avatar" class="w-full h-full object-cover" />`; document.getElementById('btn-remove-photo').classList.remove('hidden'); }
+      else { avatarEl.textContent = name.charAt(0).toUpperCase(); document.getElementById('btn-remove-photo').classList.add('hidden'); }
+      document.getElementById('prof-summary-name').textContent = name; document.getElementById('prof-summary-email').textContent = state.profile.email || state.auth.email || 'Aucune adresse e-mail';
+      const startTxt = state.profile.startWeight != null ? `${Number(state.profile.startWeight).toFixed(1)} kg` : '—', goalTxt = state.profile.goalWeight != null ? `${Number(state.profile.goalWeight).toFixed(1)} kg` : '—';
+      document.getElementById('prof-summary-meta').textContent = `${state.profile.targetSessions}j/sem · ${startTxt} → ${goalTxt}`;
+      document.getElementById('prof-name').value = state.profile.name || ''; document.getElementById('prof-email').value = state.profile.email || '';
+      profSessionsVal = state.profile.targetSessions || 4; document.querySelectorAll('.prof-sess-btn').forEach(b => b.classList.toggle('pill-active', Number(b.dataset.val) === profSessionsVal));
+      document.getElementById('prof-start-weight').value = state.profile.startWeight ?? ''; document.getElementById('prof-goal').value = state.profile.goalWeight ?? ''; document.getElementById('prof-rest').value = state.profile.restSec || 90;
+      document.getElementById('pref-notif-news').checked = !!state.profile.notifNews; document.getElementById('pref-notif-session').checked = !!state.profile.notifSession; document.getElementById('pref-notif-timer').checked = !!state.profile.notifTimer; document.getElementById('pref-notif-pr').checked = !!state.profile.notifPR;
+      applyTheme(); renderBadges(); renderProgress();
+    }
+
+    function renderProgress() {
+      if (!window.Chart) return;
+      const style = getComputedStyle(document.documentElement), lineCol = style.getPropertyValue('--text').trim(), gridCol = style.getPropertyValue('--chart-grid').trim(), barCol = style.getPropertyValue('--chart-bar').trim(), tickCol = style.getPropertyValue('--subtle').trim();
+      const lastW = state.weights[state.weights.length - 1]?.kg, startW = state.profile.startWeight ?? state.weights[0]?.kg, goalW = state.profile.goalWeight;
+      const vol = state.sets.reduce((a, s) => a + effectiveLoad(s.weight, s.bodyweight) * s.reps, 0);
+      document.getElementById('kpi-weight').textContent = lastW != null ? `${Number(lastW).toFixed(1)} kg` : '—';
+      document.getElementById('kpi-weight-delta').textContent = (startW != null && lastW != null) ? `Départ ${Number(startW).toFixed(1)} (${(lastW - startW) >= 0 ? '+' : ''}${(lastW - startW).toFixed(1)})` : '—';
+      document.getElementById('kpi-volume').textContent = `${Math.round(vol).toLocaleString('fr-FR')} kg`;
+      document.getElementById('kpi-sets').textContent = `${state.sets.length} séries`;
+
+      const wLabels = state.weights.map(w => w.label), wDatasets = [{ label: 'Poids (kg)', data: state.weights.map(w => w.kg), borderColor: lineCol, borderWidth: 2, pointRadius: 3, tension: 0.25 }];
+      if (goalW != null && wLabels.length) wDatasets.push({ label: 'Objectif', data: wLabels.map(() => Number(goalW)), borderColor: '#e59546', borderDash: [4, 4], borderWidth: 1.4, pointRadius: 0 });
+      if (weightChart) { weightChart.data.labels = wLabels; weightChart.data.datasets = wDatasets; weightChart.update('none'); }
+      else weightChart = new Chart(document.getElementById('weightChart'), { type: 'line', data: { labels: wLabels, datasets: wDatasets }, options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { color: tickCol }, grid: { color: gridCol } }, y: { ticks: { color: tickCol }, grid: { color: gridCol } } } } });
+
+      const uniqueEx = [...new Set(state.sets.map(s => s.exercise.trim()))], sel = document.getElementById('load-exercise-select'), prevSel = sel.value;
+      sel.innerHTML = uniqueEx.length ? uniqueEx.map(e => `<option value="${escAttr(e)}">${escAttr(e)}</option>`).join('') : '<option value="">—</option>';
+      if (uniqueEx.includes(prevSel)) sel.value = prevSel;
+      const exSets = sel.value ? state.sets.filter(s => s.exercise.trim() === sel.value) : [];
+      const lLabels = exSets.map((s, i) => `S${i + 1} (${s.reps}r)`);
+      const loadValues = exSets.map(s => effectiveLoad(s.weight, s.bodyweight));
+      const lDatasets = [{ label: 'Charge (kg)', data: loadValues, borderColor: lineCol, backgroundColor: '#e59546', borderWidth: 2.2, pointRadius: 4, tension: 0.2 }];
+      const loadOptions = {
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: ctx => {
+                const i = ctx.dataIndex, s = exSets[i];
+                if (!s) return '';
+                return `Charge : ${loadValues[i]} kg · ${s.reps} reps · RIR ${s.rir}`;
+              }
+            }
+          }
+        },
+        scales: { x: { ticks: { color: tickCol }, grid: { color: gridCol } }, y: { ticks: { color: tickCol }, grid: { color: gridCol } } }
+      };
+      if (loadChart) { loadChart.data.labels = lLabels; loadChart.data.datasets = lDatasets; loadChart.options = loadOptions; loadChart.update('none'); }
+      else loadChart = new Chart(document.getElementById('loadChart'), { type: 'line', data: { labels: lLabels, datasets: lDatasets }, options: loadOptions });
+
+      const mData = MUSCLES.map(m => state.sets.filter(s => s.muscle === m).reduce((a, b) => a + effectiveLoad(b.weight, b.bodyweight) * b.reps, 0));
+      if (muscleChart) { muscleChart.data.datasets[0].data = mData; muscleChart.data.datasets[0].backgroundColor = barCol; muscleChart.update('none'); }
+      else muscleChart = new Chart(document.getElementById('muscleChart'), { type: 'bar', data: { labels: MUSCLES, datasets: [{ data: mData, backgroundColor: barCol, borderRadius: 6 }] }, options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { color: tickCol, maxRotation: 40, minRotation: 25 }, grid: { display: false } }, y: { ticks: { color: tickCol }, grid: { color: gridCol } } } } });
+    }
+
+    function uncheckDraftForSetId(setId) { Object.values(exerciseDrafts).forEach(rows => rows.forEach(r => { if (r.lastSetId === setId) { r.done = false; delete r.lastSetId; } })); }
+    function delSet(id) { const idx = state.sets.findIndex(s => String(s.id) === String(id)); if (idx === -1) return; const removed = state.sets[idx]; state.sets.splice(idx, 1); if (!state.deletedIds.sets.includes(String(removed.id))) state.deletedIds.sets.push(String(removed.id)); uncheckDraftForSetId(removed.id); save(); renderAll(); showUndo(`Série « ${removed.exercise} » supprimée`, () => { state.deletedIds.sets = state.deletedIds.sets.filter(x => x !== String(removed.id)); state.sets.splice(idx, 0, removed); save(); renderAll(); }); }
+    function delLibEx(id) { const idx = state.exerciseLibrary.findIndex(e => String(e.id) === String(id)); if (idx === -1) return; const removed = state.exerciseLibrary[idx]; state.exerciseLibrary.splice(idx, 1); if (!state.deletedIds.exercises.includes(String(removed.id))) state.deletedIds.exercises.push(String(removed.id)); save(); renderAll(); showUndo(`Exercice « ${removed.name} » supprimé`, () => { state.deletedIds.exercises = state.deletedIds.exercises.filter(x => x !== String(removed.id)); state.exerciseLibrary.splice(idx, 0, removed); save(); renderAll(); }); }
+    function drawTimer() {
+      const s = Math.max(0, remaining);
+      const mins = Math.floor(s / 60);
+      const secs = s % 60;
+      document.getElementById('timer-display').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      const minInp = document.getElementById('timer-custom-min');
+      const secInp = document.getElementById('timer-custom-sec');
+      if (minInp && document.activeElement !== minInp) minInp.value = String(mins);
+      if (secInp && document.activeElement !== secInp) secInp.value = String(secs).padStart(2, '0');
+    }
+
+    function adjustRestSeconds(delta) {
+      remaining = Math.max(5, Math.min(1800, remaining + delta));
+      drawTimer();
+      toast(delta > 0 ? `+${delta}s repos` : `${delta}s repos`);
+    }
+
+    document.querySelectorAll('[data-dismissable="true"]').forEach(modal => {
+      modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      ['streak-calendar-modal', 'auth-modal', 'quick-ex-modal', 'session-modal', 'report-modal', 'guide-modal', 'recap-overlay'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+    });
+
+    document.getElementById('inp-auto-rest').addEventListener('change', e => { state.autoRest = !!e.target.checked; save(); toast(state.autoRest ? 'Auto-repos activé' : 'Auto-repos désactivé'); });
+    document.getElementById('coach-prev').addEventListener('click', () => { if (coachIdx > 0) { coachIdx--; renderCoachStep(); } });
+    document.getElementById('coach-next').addEventListener('click', () => { if (coachIdx < COACH_STEPS.length - 1) { coachIdx++; renderCoachStep(); } else closeCoachGuide(); });
+    document.getElementById('coach-skip').addEventListener('click', closeCoachGuide);
+    document.getElementById('btn-replay-guide').addEventListener('click', () => { document.querySelectorAll('.nav-btn').forEach(x => x.classList.toggle('active', x.dataset.tab === 'session')); ['session', 'exercises', 'progress', 'program', 'profile'].forEach(v => document.getElementById(`view-${v}`).classList.toggle('hidden', v !== 'session')); startCoachGuide(true); });
+
+    document.getElementById('btn-open-streak-cal').addEventListener('click', openStreakCalendar);
+    document.getElementById('cal-close').addEventListener('click', () => document.getElementById('streak-calendar-modal').classList.add('hidden'));
+    document.getElementById('cal-prev-month').addEventListener('click', () => { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderStreakCalendar(); });
+    document.getElementById('cal-next-month').addEventListener('click', () => { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderStreakCalendar(); });
+
+    document.getElementById('btn-delete-all-exercises').addEventListener('click', async () => {
+      if (!state.exerciseLibrary.length) return toast('Liste déjà vide');
+      const ok = await openAppConfirm('Supprimer tous les exercices', `Retirer les ${state.exerciseLibrary.length} exercices de la bibliothèque ?`, 'Tout supprimer', false);
+      if (!ok) return;
+      const backup = [...state.exerciseLibrary];
+      backup.forEach(e => { if (!state.deletedIds.exercises.includes(String(e.id))) state.deletedIds.exercises.push(String(e.id)); });
+      state.exerciseLibrary = []; save(); renderLibrary();
+      showUndo('Bibliothèque vidée', () => { const ids = new Set(backup.map(e => String(e.id))); state.deletedIds.exercises = state.deletedIds.exercises.filter(x => !ids.has(x)); state.exerciseLibrary = backup; save(); renderLibrary(); });
+    });
+
+    document.getElementById('ex-subtab-library').addEventListener('click', () => { document.getElementById('ex-subtab-library').classList.add('pill-active'); document.getElementById('ex-subtab-import').classList.remove('pill-active'); document.getElementById('ex-pane-library').classList.remove('hidden'); document.getElementById('ex-pane-import').classList.add('hidden'); });
+    document.getElementById('ex-subtab-import').addEventListener('click', () => { document.getElementById('ex-subtab-import').classList.add('pill-active'); document.getElementById('ex-subtab-library').classList.remove('pill-active'); document.getElementById('ex-pane-import').classList.remove('hidden'); document.getElementById('ex-pane-library').classList.add('hidden'); });
+    document.getElementById('btn-parse-import').addEventListener('click', () => { parsedImportItems = parseExercisesRawFull(document.getElementById('import-raw-text').value); renderImportPreview(); toast(parsedImportItems.length ? `${parsedImportItems.length} ligne(s) chargée(s)` : 'Texte vide'); });
+    document.getElementById('btn-apply-import').addEventListener('click', () => {
+      const chosen = parsedImportItems.filter(i => i.selected && i.name.trim().length > 0);
+      if (!chosen.length) return toast('Coche au moins une ligne');
+      let added = 0;
+      chosen.forEach(item => { const clean = item.name.trim(); if (!state.exerciseLibrary.some(e => e.name.toLowerCase() === clean.toLowerCase())) { state.exerciseLibrary.push({ id: makeId(), name: clean, muscle: item.muscle, equip: item.equip, bodyweight: item.bodyweight }); added++; } ensureDraftFor(clean); });
+      if (chosen[0]) switchToExercise(chosen[0].name.trim(), chosen[0]);
+      save(); renderAll(); toast(`${added} ajouté(s) · prêt dans Séance`);
+    });
+
+    const authModal = document.getElementById('auth-modal');
+    document.getElementById('btn-open-auth').addEventListener('click', () => { document.getElementById('auth-email').value = state.profile.email || state.auth.email || ''; authModal.classList.remove('hidden'); });
+    document.getElementById('auth-close').addEventListener('click', () => authModal.classList.add('hidden'));
+    document.getElementById('auth-form').addEventListener('submit', async e => {
+      e.preventDefault(); const email = document.getElementById('auth-email').value.trim(), password = document.getElementById('auth-password').value;
+      if (!email || !sb) return toast('SDK Supabase non chargé');
+      allowCloudPull = true;
+      let { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error && password) { const signUp = await sb.auth.signUp({ email, password }); error = signUp.error; if (!error) { authModal.classList.add('hidden'); return toast('Compte créé : vérifie tes e-mails'); } }
+      if (error) return toast('Erreur : ' + error.message);
+      authModal.classList.add('hidden'); await refreshAuthSession(true); await syncToCloud(true);
+    });
+    document.getElementById('btn-auth-magic').addEventListener('click', async () => {
+      const email = document.getElementById('auth-email').value.trim();
+      if (!email) return toast('Saisis un e-mail'); if (!sb) return toast('SDK Supabase non chargé');
+      allowCloudPull = true;
+      const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin + window.location.pathname } });
+      if (error) return toast('Erreur : ' + error.message);
+      authModal.classList.add('hidden'); toast('Lien magique envoyé');
+    });
+    document.getElementById('btn-sync-now').addEventListener('click', () => { allowCloudPull = true; pullFromCloud().then(() => syncToCloud(true)); });
+    document.getElementById('btn-sign-out').addEventListener('click', async () => {
+      if (!(await confirmDestructiveAction('la déconnexion', 'Déconnecter'))) return;
+      allowCloudPull = false;
+      if (sb) await sb.auth.signOut({ scope: 'local' });
+      state.auth = { provider: null, email: '', connected: false, lastSyncAt: null }; save(); renderAll(); toast('Déconnecté');
+    });
+
+    document.getElementById('inp-exercise').addEventListener('change', e => { const val = e.target.value.trim(); if (!val) return; const old = activeExerciseName; if (exerciseDrafts[old] && !state.sets.some(s => s.exercise === old)) { delete exerciseDrafts[old]; sessionExercises = sessionExercises.filter(x => x !== old); } switchToExercise(val); });
+    document.getElementById('btn-quick-next-ex').addEventListener('click', openQuickExModal);
+    document.getElementById('btn-next-ex-cta').addEventListener('click', openQuickExModal);
+    document.getElementById('quick-ex-close').addEventListener('click', () => document.getElementById('quick-ex-modal').classList.add('hidden'));
+    document.getElementById('quick-ex-form').addEventListener('submit', e => { e.preventDefault(); const name = document.getElementById('qex-name').value.trim(); if (!name) return; document.getElementById('quick-ex-modal').classList.add('hidden'); switchToExercise(name, { muscle: document.getElementById('qex-muscle').value, equip: document.getElementById('qex-equip').value, bodyweight: document.getElementById('qex-equip').value === 'Sol / PDC' }); });
+    document.getElementById('btn-add-row').addEventListener('click', () => { const rows = exerciseDrafts[activeExerciseName] || []; const last = rows[rows.length - 1] || { weight: '', reps: '', rir: '' }; rows.push({ weight: last.weight, reps: last.reps, rir: last.rir, done: false }); renderDraftRows(); });
+    document.getElementById('btn-remove-row').addEventListener('click', () => { const rows = exerciseDrafts[activeExerciseName]; if (rows && rows.length > 1) { rows.pop(); renderDraftRows(); } });
+    document.getElementById('btn-start-session').addEventListener('click', () => startSessionClock(false));
+    document.getElementById('btn-finish-session').addEventListener('click', finishSession);
+    document.querySelectorAll('.comfort-btn').forEach(b => b.addEventListener('click', () => { comfortVal = b.dataset.comfort; document.querySelectorAll('.comfort-btn').forEach(x => x.classList.toggle('pill-active', x === b)); }));
+    document.getElementById('inp-bw').addEventListener('change', syncBWVisual);
+    document.getElementById('btn-open-guide').addEventListener('click', () => openGuide(state.exerciseLibrary.find(e => e.name.toLowerCase() === activeExerciseName.toLowerCase())));
+    document.getElementById('btn-seed-bw').addEventListener('click', () => { let added = 0; BW_PRESETS.forEach(p => { if (!state.exerciseLibrary.some(e => e.name.toLowerCase() === p.name.toLowerCase())) { state.exerciseLibrary.push({ id: makeId(), ...p }); added++; } }); save(); renderAll(); toast(added ? `+${added} exercices PDC` : 'Déjà présents'); });
+    document.getElementById('ex-lib-form').addEventListener('submit', e => { e.preventDefault(); const muscle = document.getElementById('lib-muscle').value, equip = document.getElementById('lib-equip').value, name = document.getElementById('lib-name').value.trim(); if (!name) return; const item = { id: makeId(), muscle, equip, name, bodyweight: document.getElementById('lib-bw').checked }; if (!state.exerciseLibrary.some(x => x.muscle === muscle && x.name.toLowerCase() === name.toLowerCase())) { state.exerciseLibrary.push(item); save(); renderAll(); } document.getElementById('lib-name').value = ''; document.getElementById('lib-bw').checked = false; openGuide(item); });
+
+    document.getElementById('timer-minus-15').addEventListener('click', () => adjustRestSeconds(-15));
+    document.getElementById('timer-plus-15').addEventListener('click', () => adjustRestSeconds(15));
+    document.getElementById('timer-apply-sec').addEventListener('click', () => {
+      clearInterval(timerId); timerId = null;
+      const mins = Math.max(0, Math.min(30, Math.floor(Number(document.getElementById('timer-custom-min').value || 0))));
+      const secs = Math.max(0, Math.min(59, Math.floor(Number(document.getElementById('timer-custom-sec').value || 0))));
+      const total = mins * 60 + secs;
+      if (total < 5) return toast('Minimum 5 secondes');
+      remaining = total;
+      document.querySelectorAll('.timer-preset').forEach(x => x.classList.remove('pill-active'));
+      document.getElementById('timer-status').textContent = 'Prêt';
+      drawTimer();
+      toast(`Repos réglé sur ${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`);
+    });
+    document.getElementById('timer-toggle').addEventListener('click', () => { if (timerId) { clearInterval(timerId); timerId = null; document.getElementById('timer-status').textContent = 'Pause'; return; } startRestTimer(); });
+    document.getElementById('timer-reset').addEventListener('click', () => { clearInterval(timerId); timerId = null; remaining = state.profile.restSec || 90; document.getElementById('timer-status').textContent = 'Prêt'; drawTimer(); });
+    document.querySelectorAll('.timer-preset').forEach(b => b.addEventListener('click', () => { clearInterval(timerId); timerId = null; remaining = Number(b.dataset.preset); document.querySelectorAll('.timer-preset').forEach(x => x.classList.toggle('pill-active', x === b)); document.getElementById('timer-status').textContent = 'Prêt'; drawTimer(); }));
+
+    const sessionModal = document.getElementById('session-modal');
+    document.getElementById('btn-add-session-label').addEventListener('click', () => { document.getElementById('session-modal-input').value = ''; sessionModal.classList.remove('hidden'); document.getElementById('session-modal-input').focus(); });
+    document.getElementById('session-modal-cancel').addEventListener('click', () => sessionModal.classList.add('hidden'));
+    document.getElementById('session-modal-form').addEventListener('submit', e => { e.preventDefault(); const clean = document.getElementById('session-modal-input').value.trim(); if (clean && !state.sessionLabels.includes(clean)) { state.sessionLabels.push(clean); save(); syncSessionSelect(); document.getElementById('inp-session').value = clean; toast('Séance créée'); } sessionModal.classList.add('hidden'); });
+    document.getElementById('btn-open-report').addEventListener('click', () => { renderReports(); document.getElementById('report-modal').classList.remove('hidden'); });
+    document.getElementById('report-close').addEventListener('click', () => document.getElementById('report-modal').classList.add('hidden'));
+    document.getElementById('report-form').addEventListener('submit', async e => { e.preventDefault(); const entry = { date: new Date().toISOString().slice(0, 16), type: document.getElementById('rep-type').value, ctx: document.getElementById('rep-context').value.trim(), desc: document.getElementById('rep-desc').value.trim() }; state.reports.push(entry); save(); renderReports(); try { await navigator.clipboard?.writeText(`[SplitLab] ${entry.type} : ${entry.desc}`); } catch {} document.getElementById('rep-desc').value = ''; toast('Signalement copié'); });
+    document.querySelectorAll('.theme-btn').forEach(b => b.addEventListener('click', () => { state.theme = b.dataset.themeChoice; save(); applyTheme(); }));
+    document.getElementById('badge-filter-all').addEventListener('click', () => { badgeFilter = 'all'; document.getElementById('badge-filter-all').classList.add('pill-active'); document.getElementById('badge-filter-ok').classList.remove('pill-active'); renderBadges(); });
+    document.getElementById('badge-filter-ok').addEventListener('click', () => { badgeFilter = 'ok'; document.getElementById('badge-filter-ok').classList.add('pill-active'); document.getElementById('badge-filter-all').classList.remove('pill-active'); renderBadges(); });
+    document.getElementById('prof-photo-input').addEventListener('change', e => { const file = e.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = 160; c.height = 160; const ctx = c.getContext('2d'); const side = Math.min(img.width, img.height); ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 160, 160); state.profile.avatar = c.toDataURL('image/jpeg', 0.82); save(); renderAll(); toast('Photo mise à jour'); }; img.src = reader.result; }; reader.readAsDataURL(file); });
+    document.getElementById('btn-remove-photo').addEventListener('click', () => { state.profile.avatar = ''; save(); renderAll(); toast('Photo retirée'); });
+    document.querySelectorAll('.onb-sess-btn').forEach(b => b.addEventListener('click', () => { onbSessionsVal = Number(b.dataset.val); document.querySelectorAll('.onb-sess-btn').forEach(x => x.classList.toggle('pill-active', x === b)); }));
+    document.querySelectorAll('.prof-sess-btn').forEach(b => b.addEventListener('click', () => { profSessionsVal = Number(b.dataset.val); document.querySelectorAll('.prof-sess-btn').forEach(x => x.classList.toggle('pill-active', x === b)); }));
+    document.getElementById('onb-form').addEventListener('submit', e => { e.preventDefault(); const sw = Number(document.getElementById('onb-start-weight').value); if (!sw) return; state.profile.name = document.getElementById('onb-name').value.trim(); state.profile.startWeight = sw; const g = Number(document.getElementById('onb-goal').value); state.profile.goalWeight = g > 0 ? g : null; state.profile.targetSessions = onbSessionsVal; state.weights = [{ label: 'Départ', kg: sw }]; state.onboarded = true; save(); renderAll(); startCoachGuide(false); });
+
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => { const t = b.dataset.tab; document.querySelectorAll('.nav-btn').forEach(x => x.classList.toggle('active', x === b)); ['session', 'exercises', 'progress', 'program', 'profile'].forEach(v => document.getElementById(`view-${v}`).classList.toggle('hidden', v !== t)); if (t === 'progress') renderProgress(); }));
+
+    document.getElementById('load-exercise-select').addEventListener('change', renderProgress);
+    document.getElementById('btn-add-weight').addEventListener('click', () => { const v = Number(document.getElementById('inp-bodyweight').value); if (v) { state.weights.push({ label: `P${state.weights.length}`, kg: v }); document.getElementById('inp-bodyweight').value = ''; save(); renderProgress(); toast('Pesée ajoutée'); } });
+    document.getElementById('btn-perm-notif').addEventListener('click', async () => { if (!('Notification' in window)) return toast('Non supporté'); const res = await Notification.requestPermission(); toast(res === 'granted' ? 'Notifications actives' : 'Refusées'); });
+    document.getElementById('btn-save-profile').addEventListener('click', () => { state.profile.name = document.getElementById('prof-name').value.trim(); state.profile.email = document.getElementById('prof-email').value.trim(); state.profile.targetSessions = profSessionsVal; const sw = Number(document.getElementById('prof-start-weight').value); if (sw > 0) { state.profile.startWeight = sw; if (state.weights.length && state.weights[0].label === 'Départ') state.weights[0].kg = sw; else if (!state.weights.length) state.weights = [{ label: 'Départ', kg: sw }]; } const g = Number(document.getElementById('prof-goal').value); state.profile.goalWeight = g > 0 ? g : null; state.profile.restSec = Number(document.getElementById('prof-rest').value) || 90; state.profile.notifNews = document.getElementById('pref-notif-news').checked; state.profile.notifSession = document.getElementById('pref-notif-session').checked; state.profile.notifTimer = document.getElementById('pref-notif-timer').checked; state.profile.notifPR = document.getElementById('pref-notif-pr').checked; remaining = state.profile.restSec; save(); drawTimer(); renderAll(); toast('Profil enregistré'); });
+    document.getElementById('btn-export-csv').addEventListener('click', exportCsv);
+    document.getElementById('btn-wipe').addEventListener('click', async () => {
+      if (!(await confirmDestructiveAction('la réinitialisation complète', 'Réinitialiser'))) return;
+      allowCloudPull = false;
+      if (sb) await sb.auth.signOut({ scope: 'local' });
+      clearInterval(sessionClockId); sessionClockId = null;
+      clearInterval(timerId); timerId = null;
+      localStorage.removeItem(STORAGE_KEY);
+      state = structuredClone(EMPTY);
+      sessionExercises = ['Exercice 1'];
+      activeExerciseName = 'Exercice 1';
+      Object.keys(exerciseDrafts).forEach(k => delete exerciseDrafts[k]);
+      ensureDraftFor('Exercice 1');
+      onbSessionsVal = 4; profSessionsVal = 4; remaining = 90;
+      drawTimer(); renderAll();
+    });
+
+    function dismissSplash() {
+      const splash = document.getElementById('launch-splash');
+      if (!splash) return;
+      splash.style.opacity = '0';
+      setTimeout(() => splash.remove(), 300);
+      if (state.onboarded && !state.guideSeen) startCoachGuide(false);
+    }
+
+    try {
+      if (state.sessionRun?.active) sessionClockId = setInterval(() => { state.sessionRun.elapsedSec = currentSessionElapsedSec(); syncSessionClockUI(); }, 1000);
+      applyTheme(); drawTimer(); renderAll();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setTimeout(dismissSplash, 350);
+    }
+
+    if (sb) {
+      sb.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_OUT') {
+          allowCloudPull = false;
+          state.auth = { provider: null, email: '', connected: false, lastSyncAt: null };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderAuthUI();
+        } else if (session?.user && allowCloudPull) {
+          refreshAuthSession(true);
+        }
+      });
+    }
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
