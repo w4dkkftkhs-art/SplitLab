@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#090a0d" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -34,6 +34,17 @@
       --accent: #c97724; --stage: #f6f7f9; --chart-grid: #e7eaf0; --chart-bar: #2c313c;
     }
     * { -webkit-tap-highlight-color: transparent; }
+    html, body {
+      touch-action: manipulation;
+      overscroll-behavior-y: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    input, textarea, select {
+      font-size: 16px !important;
+      -webkit-user-select: text;
+      user-select: text;
+    }
     body {
       background: var(--bg); color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
@@ -111,7 +122,7 @@
   <div id="coach-overlay" class="hidden fixed inset-x-0 bottom-24 z-50 px-4 pointer-events-none">
     <div class="max-w-lg mx-auto pointer-events-auto card p-4 space-y-3 shadow-2xl" style="border-color:rgba(229,149,70,0.65)">
       <div class="flex items-center justify-between gap-2">
-        <span id="coach-step-label" class="text-[10px] uppercase tracking-[0.16em] font-semibold" style="color:var(--accent)">Étape 1 / 7</span>
+        <span id="coach-step-label" class="text-[10px] uppercase tracking-[0.16em] font-semibold" style="color:var(--accent)">Étape 1 / 8</span>
         <button type="button" id="coach-skip" class="text-[11px]" style="color:var(--muted)">Passer</button>
       </div>
       <div class="space-y-1">
@@ -610,6 +621,7 @@
       </div>
 
       <div class="card p-4 space-y-2.5">
+        <button id="btn-check-update" type="button" class="btn-ghost w-full py-2.5 text-xs font-medium">Vérifier les mises à jour</button>
         <button id="btn-replay-guide" type="button" class="btn-ghost w-full py-2.5 text-xs font-medium">Revoir le guide de démarrage</button>
         <button id="btn-open-report" type="button" class="btn-ghost w-full py-2.5 text-xs font-medium">Signaler un problème</button>
         <button id="btn-export-csv" type="button" class="btn-ghost w-full py-2.5 text-xs font-medium">Exporter CSV</button>
@@ -663,6 +675,7 @@
       { target: 'coach-draft-card', title: 'Séries directes', desc: 'Clique dans une case et tape : le chiffre précédent est remplacé automatiquement.' },
       { target: 'nav-exercises', title: 'Exercices & import texte', desc: 'Colle toute ta liste d’exercices sans rien perdre, ou vide la bibliothèque.' },
       { target: 'nav-progress', title: 'Évolution & charges', desc: 'Suis ton poids corporel, la charge loguée et le volume par muscle.' },
+      { target: 'nav-program', title: 'Programme', desc: 'Espace bientôt disponible pour tes cycles structurés et ajustements automatiques.' },
       { target: 'nav-profile', title: 'Badges & profil', desc: 'Consulte tes badges, gère le thème et synchronise ton compte cloud.' }
     ];
 
@@ -1351,6 +1364,28 @@
       ensureDraftFor('Exercice 1');
       onbSessionsVal = 4; profSessionsVal = 4; remaining = 90;
       drawTimer(); renderAll();
+    });
+
+    document.getElementById('btn-check-update')?.addEventListener('click', async () => {
+      if (!('serviceWorker' in navigator)) return toast('Non supporté sur ce navigateur');
+      toast('Vérification en cours…');
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (!reg) {
+          location.reload();
+          return;
+        }
+        await reg.update();
+        if (reg.waiting) {
+          toast('Mise à jour trouvée, rechargement…');
+          setTimeout(() => location.reload(), 600);
+        } else {
+          toast('Déjà à jour (rechargement…)');
+          setTimeout(() => location.reload(), 600);
+        }
+      } catch (err) {
+        toast('Erreur de vérification');
+      }
     });
 
     function dismissSplash() {
