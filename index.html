@@ -40,6 +40,12 @@
       -webkit-user-select: none;
       user-select: none;
     }
+    html.coach-locked,
+    body.coach-locked {
+      overflow: hidden !important;
+      touch-action: none !important;
+      overscroll-behavior: none !important;
+    }
     input, textarea, select {
       font-size: 16px !important;
       -webkit-user-select: text;
@@ -110,7 +116,7 @@
   </div>
 
   <!-- Bannière animée : Badge débloqué (sans icône) -->
-  <div id="badge-unlock-banner" class="hidden fixed top-4 inset-x-0 z-50 px-4 pointer-events-none">
+  <div id="badge-unlock-banner" class="hidden fixed inset-x-0 z-50 px-4 pointer-events-none" style="top: calc(1rem + env(safe-area-inset-top));">
     <button type="button" id="badge-unlock-card" class="max-w-sm mx-auto w-full pointer-events-auto card px-4 py-3 text-left" style="border-color:rgba(229,149,70,0.65);background:var(--card)">
       <div class="text-[10px] uppercase tracking-[0.16em] font-semibold" style="color:var(--accent)">Badge débloqué</div>
       <div id="badge-unlock-title" class="text-sm font-semibold truncate">—</div>
@@ -137,10 +143,15 @@
   </div>
 
   <!-- Toast discret uniquement -->
-  <div class="fixed top-3 inset-x-0 z-40 pointer-events-none px-4">
+  <div class="fixed inset-x-0 z-40 pointer-events-none px-4" style="top: calc(0.75rem + env(safe-area-inset-top));">
     <div class="max-w-lg mx-auto flex justify-end">
       <span id="toast-badge" class="hidden text-[11px] px-2.5 py-1 rounded-full btn-ghost shadow-lg"></span>
     </div>
+  </div>
+
+  <!-- Indicateur Pull-to-refresh -->
+  <div id="ptr-indicator" class="hidden fixed inset-x-0 z-40 flex justify-center pointer-events-none" style="top: calc(0.65rem + env(safe-area-inset-top));">
+    <span id="ptr-label" class="text-[11px] px-3 py-1 rounded-full btn-ghost shadow-lg">Tirer pour actualiser</span>
   </div>
 
   <!-- MODALE CALENDRIER LOCK IN -->
@@ -316,7 +327,7 @@
     </form>
   </div>
 
-  <main class="max-w-lg mx-auto px-4 pt-4 space-y-3.5">
+  <main class="max-w-lg mx-auto px-4 space-y-3.5" style="padding-top: calc(1rem + env(safe-area-inset-top));">
 
     <!-- 1. SÉANCE -->
     <section id="view-session" class="space-y-3.5">
@@ -631,7 +642,7 @@
 
   </main>
 
-  <nav class="fixed bottom-0 inset-x-0 z-30 backdrop-blur-md border-t pb-[env(safe-area-inset-bottom)]" style="background:var(--nav-bg);border-color:var(--border-soft)">
+  <nav id="bottom-nav" class="fixed bottom-0 inset-x-0 z-30 backdrop-blur-md border-t pb-[env(safe-area-inset-bottom)] transition-transform duration-150" style="background:var(--nav-bg);border-color:var(--border-soft);transform:translateZ(0);">
     <div class="max-w-lg mx-auto px-3 py-2 grid grid-cols-5 gap-1.5">
       <button type="button" data-tab="session" class="nav-btn active flex items-center justify-center" aria-label="Séance"><svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/></svg></button>
       <button type="button" data-tab="exercises" class="nav-btn flex items-center justify-center" aria-label="Exercices"><svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
@@ -675,7 +686,7 @@
       { target: 'coach-draft-card', title: 'Séries directes', desc: 'Clique dans une case et tape : le chiffre précédent est remplacé automatiquement.' },
       { target: 'nav-exercises', title: 'Exercices & import texte', desc: 'Colle toute ta liste d’exercices sans rien perdre, ou vide la bibliothèque.' },
       { target: 'nav-progress', title: 'Évolution & charges', desc: 'Suis ton poids corporel, la charge loguée et le volume par muscle.' },
-      { target: 'nav-program', title: 'Programme', desc: 'Espace bientôt disponible pour tes cycles structurés et ajustements automatiques.' },
+      { target: 'nav-program', title: 'Programme', desc: 'Aperçu verrouillé : cette section est en préparation et ne propose pas encore de cycles actifs.' },
       { target: 'nav-profile', title: 'Badges & profil', desc: 'Consulte tes badges, gère le thème et synchronise ton compte cloud.' }
     ];
 
@@ -766,8 +777,22 @@
     document.getElementById('badge-unlock-card').addEventListener('click', dismissBadgeBanner);
 
     function clearCoachFocus() { document.querySelectorAll('.coach-focus').forEach(el => el.classList.remove('coach-focus')); }
-    function startCoachGuide(force = false) { if (!force && state.guideSeen) return; coachIdx = 0; renderCoachStep(); document.getElementById('coach-overlay').classList.remove('hidden'); }
-    function closeCoachGuide() { clearCoachFocus(); document.getElementById('coach-overlay').classList.add('hidden'); state.guideSeen = true; save(); }
+    function startCoachGuide(force = false) {
+      if (!force && state.guideSeen) return;
+      coachIdx = 0;
+      document.documentElement.classList.add('coach-locked');
+      document.body.classList.add('coach-locked');
+      renderCoachStep();
+      document.getElementById('coach-overlay').classList.remove('hidden');
+    }
+    function closeCoachGuide() {
+      clearCoachFocus();
+      document.getElementById('coach-overlay').classList.add('hidden');
+      document.documentElement.classList.remove('coach-locked');
+      document.body.classList.remove('coach-locked');
+      state.guideSeen = true;
+      save();
+    }
     function renderCoachStep() {
       clearCoachFocus();
       const step = COACH_STEPS[coachIdx];
@@ -1387,6 +1412,63 @@
         toast('Erreur de vérification');
       }
     });
+
+    async function requestInitialNotifPermission() {
+      if (!('Notification' in window) || Notification.permission !== 'default') return;
+      try { await Notification.requestPermission(); } catch {}
+    }
+    document.getElementById('onb-form')?.addEventListener('submit', () => {
+      setTimeout(requestInitialNotifPermission, 250);
+    }, { once: true });
+    if (state.onboarded) setTimeout(requestInitialNotifPermission, 1200);
+
+    if (window.visualViewport) {
+      const navEl = document.getElementById('bottom-nav');
+      const syncKeyboardNav = () => {
+        if (!navEl) return;
+        const vv = window.visualViewport;
+        const keyboardOpen = (window.innerHeight - vv.height) > 120;
+        navEl.classList.toggle('hidden', keyboardOpen);
+      };
+      window.visualViewport.addEventListener('resize', syncKeyboardNav);
+      window.visualViewport.addEventListener('scroll', syncKeyboardNav);
+    }
+
+    let ptrStartY = 0, ptrPulling = false, ptrTriggered = false;
+    const ptrEl = document.getElementById('ptr-indicator');
+    const ptrLbl = document.getElementById('ptr-label');
+    document.addEventListener('touchstart', e => {
+      if (document.body.classList.contains('coach-locked')) return;
+      if (window.scrollY <= 0 && e.touches.length === 1) {
+        ptrStartY = e.touches[0].clientY;
+        ptrPulling = true;
+        ptrTriggered = false;
+      }
+    }, { passive: true });
+    document.addEventListener('touchmove', e => {
+      if (document.body.classList.contains('coach-locked')) return;
+      if (!ptrPulling || window.scrollY > 0) return;
+      const dy = e.touches[0].clientY - ptrStartY;
+      if (dy > 24) {
+        ptrEl?.classList.remove('hidden');
+        ptrTriggered = dy > 110;
+        if (ptrLbl) ptrLbl.textContent = ptrTriggered ? 'Relâcher pour installer les MAJ' : 'Tirer pour actualiser';
+      }
+    }, { passive: true });
+    document.addEventListener('touchend', async () => {
+      if (!ptrPulling) return;
+      ptrPulling = false;
+      if (ptrTriggered) {
+        if (ptrLbl) ptrLbl.textContent = 'Mise à jour…';
+        try {
+          const reg = await navigator.serviceWorker?.getRegistration();
+          if (reg) await reg.update();
+        } catch {}
+        setTimeout(() => location.reload(), 350);
+      } else {
+        ptrEl?.classList.add('hidden');
+      }
+    }, { passive: true });
 
     function dismissSplash() {
       const splash = document.getElementById('launch-splash');
