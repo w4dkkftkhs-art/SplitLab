@@ -1,4 +1,4 @@
-const CACHE = 'splitlab-v50';
+const CACHE = 'splitlab-v51';
 
 self.addEventListener('install', e => {
   e.waitUntil(
